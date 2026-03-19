@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rag-seervice"
+version = "0.1.0"
+description = "CLI-first scaffold for ordinance-focused RAG experiments"
+requires-python = ">=3.14"
+dependencies = [
+    "beautifulsoup4>=4.14.0,<5",
+    "requests>=2.32.0,<3",
+]
+
+[project.scripts]
+rag-service = "rag_service.interfaces.cli.app:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

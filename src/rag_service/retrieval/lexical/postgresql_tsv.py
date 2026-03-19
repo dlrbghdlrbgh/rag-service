@@ -1,0 +1,67 @@
+from dataclasses import asdict, dataclass
+
+from rag_service.retrieval.interfaces import LexicalSearchAdapter, SearchPlan, SearchRequest
+
+
+ALLOWED_QUERY_PARSERS = {"plainto_tsquery", "websearch_to_tsquery"}
+ALLOWED_RANK_FUNCTIONS = {"ts_rank", "ts_rank_cd"}
+
+
+@dataclass(slots=True)
+class PostgresTSVectorLexicalAdapter(LexicalSearchAdapter):
+    table_name: str = "ordinance_chunks"
+    vector_column: str = "search_vector"
+    content_column: str = "content"
+    query_parser: str = "plainto_tsquery"
+    rank_function: str = "ts_rank_cd"
+    config: str = "simple"
+
+    def __post_init__(self) -> None:
+        if self.query_parser not in ALLOWED_QUERY_PARSERS:
+            raise ValueError(f"Unsupported query parser: {self.query_parser}")
+        if self.rank_function not in ALLOWED_RANK_FUNCTIONS:
+            raise ValueError(f"Unsupported rank function: {self.rank_function}")
+
+    def build_plan(self, request: SearchRequest) -> SearchPlan:
+        query_sql = f"{self.query_parser}(%s, %s)"
+        rank_sql = f"{self.rank_function}({self.vector_column}, {query_sql})"
+        sql = (
+            f"SELECT chunk_id, document_id, ordinance_title, article_no, paragraph_no, "
+            f"{self.content_column}, {rank_sql} AS score "
+            f"FROM {self.table_name} "
+            f"WHERE {self.vector_column} @@ {query_sql} "
+            f"ORDER BY score DESC, chunk_id ASC "
+            f"LIMIT %s;"
+        )
+        params = [self.config, request.query, self.config, request.query, request.limit]
+        return SearchPlan(
+            engine="postgresql-tsvector",
+            query=request.query,
+            sql=sql,
+            params=params,
+            metadata={
+                "table_name": self.table_name,
+                "query_parser": self.query_parser,
+                "rank_function": self.rank_function,
+                "config": self.config,
+            },
+        )
+
+    def build_index_ddl(self) -> str:
+        return "\n".join(
+            [
+                f"ALTER TABLE {self.table_name}",
+                f"ADD COLUMN IF NOT EXISTS {self.vector_column} tsvector",
+                "GENERATED ALWAYS AS (",
+                f"    setweight(to_tsvector('{self.config}', coalesce(ordinance_title, '')), 'A') ||",
+                f"    setweight(to_tsvector('{self.config}', coalesce(article_title, '')), 'B') ||",
+                f"    setweight(to_tsvector('{self.config}', coalesce({self.content_column}, '')), 'C')",
+                ") STORED;",
+                "",
+                f"CREATE INDEX IF NOT EXISTS idx_{self.table_name}_{self.vector_column}",
+                f"ON {self.table_name} USING GIN ({self.vector_column});",
+            ]
+        )
+
+    def describe(self) -> dict[str, str]:
+        return asdict(self)
