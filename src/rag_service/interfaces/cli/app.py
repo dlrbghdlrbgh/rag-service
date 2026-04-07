@@ -10,6 +10,7 @@ from rag_service.services.database_service import DatabaseService
 from rag_service.preprocessing.chunkers.ordinance_chunker import OrdinanceChunker
 from rag_service.retrieval.interfaces import SearchRequest
 from rag_service.retrieval.lexical.postgresql_tsv import PostgresTSVectorLexicalAdapter
+from rag_service.retrieval.query_normalization import build_query_normalizer_from_env
 from rag_service.services.experiment_service import ExperimentService
 from rag_service.services.search_service import SearchService
 
@@ -88,6 +89,38 @@ def build_parser() -> argparse.ArgumentParser:
     db_search.add_argument("--parser", default="plainto_tsquery", choices=("plainto_tsquery", "websearch_to_tsquery"))
     db_search.add_argument("--rank", default="ts_rank_cd", choices=("ts_rank", "ts_rank_cd"))
 
+    db_benchmark = subparsers.add_parser(
+        "db-benchmark-qa",
+        help="Run PostgreSQL lexical retrieval benchmark against QA JSONL",
+    )
+    db_benchmark.add_argument("--schema", default="ordinance_articles", help="PostgreSQL schema name")
+    db_benchmark.add_argument(
+        "--examples",
+        default=Path("data/qa/chuncheon_retrieval_qa_v1.jsonl"),
+        type=Path,
+        help="Path to QA example JSONL",
+    )
+    db_benchmark.add_argument(
+        "--report-output",
+        required=True,
+        type=Path,
+        help="Path to benchmark report JSON",
+    )
+    db_benchmark.add_argument(
+        "--retrieval-output",
+        required=True,
+        type=Path,
+        help="Path to retrieval result JSONL",
+    )
+    db_benchmark.add_argument("--limit", default=5, type=int, help="Top-k retrieval limit")
+    db_benchmark.add_argument("--k", default=5, type=int, help="Evaluation k")
+    db_benchmark.add_argument(
+        "--parser",
+        default="plainto_tsquery",
+        choices=("plainto_tsquery", "websearch_to_tsquery"),
+    )
+    db_benchmark.add_argument("--rank", default="ts_rank_cd", choices=("ts_rank", "ts_rank_cd"))
+
     index_ddl = subparsers.add_parser("index-ddl", help="Print PostgreSQL lexical search DDL")
     index_ddl.add_argument("--schema", default="ordinance_articles")
     index_ddl.add_argument("--table", default="chunks")
@@ -126,6 +159,17 @@ def main(argv: list[str] | None = None) -> int:
         return run_db_load_elis_chuncheon(args.schema, args.manifest_dir, args.documents, args.chunks, args.qa)
     if args.command == "db-search":
         return run_db_search(args.query, args.schema, args.limit, args.parser, args.rank)
+    if args.command == "db-benchmark-qa":
+        return run_db_benchmark_qa(
+            schema_name=args.schema,
+            examples_path=args.examples,
+            report_output=args.report_output,
+            retrieval_output=args.retrieval_output,
+            limit=args.limit,
+            k=args.k,
+            parser_name=args.parser,
+            rank_function=args.rank,
+        )
     if args.command == "index-ddl":
         return run_index_ddl(args.schema, args.table, args.config)
     if args.command == "search-plan":
@@ -199,14 +243,148 @@ def run_db_load_elis_chuncheon(
 def run_db_search(query: str, schema_name: str, limit: int, parser_name: str, rank_function: str) -> int:
     settings = PostgresSettings.from_env(schema_name=schema_name)
     service = DatabaseService(settings)
+    normalizer = build_query_normalizer_from_env()
+    normalized = normalizer.normalize(query)
     adapter = PostgresTSVectorLexicalAdapter(
         schema_name=schema_name,
         query_parser=parser_name,
         rank_function=rank_function,
     )
-    plan = adapter.build_plan(SearchRequest(query=query, limit=limit))
+    plan = adapter.build_plan(
+        SearchRequest(
+            query=normalized.normalized_query,
+            limit=limit,
+            metadata={
+                "raw_query": normalized.raw_query,
+                "normalized_query": normalized.normalized_query,
+                "normalized_tokens": normalized.tokens,
+                "normalizer_name": normalized.normalizer_name,
+            },
+        )
+    )
     rows = service.execute_search_plan(plan)
-    print(json.dumps({"plan": {"sql": plan.sql, "params": plan.params}, "rows": rows}, ensure_ascii=False, indent=2))
+    print(
+        json.dumps(
+            {
+                "query": {
+                    "raw_query": normalized.raw_query,
+                    "normalized_query": normalized.normalized_query,
+                    "tokens": normalized.tokens,
+                    "normalizer_name": normalized.normalizer_name,
+                },
+                "plan": {"sql": plan.sql, "params": plan.params, "metadata": plan.metadata},
+                "rows": rows,
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    return 0
+
+
+def run_db_benchmark_qa(
+    schema_name: str,
+    examples_path: Path,
+    report_output: Path,
+    retrieval_output: Path,
+    limit: int,
+    k: int,
+    parser_name: str,
+    rank_function: str,
+) -> int:
+    settings = PostgresSettings.from_env(schema_name=schema_name)
+    database_service = DatabaseService(settings)
+    experiment_service = ExperimentService()
+    normalizer = build_query_normalizer_from_env()
+    adapter = PostgresTSVectorLexicalAdapter(
+        schema_name=schema_name,
+        query_parser=parser_name,
+        rank_function=rank_function,
+    )
+
+    examples = [QuestionAnswerExample(**row) for row in read_jsonl(examples_path)]
+    retrieval_records: list[RetrievalRecord] = []
+    retrieval_output.parent.mkdir(parents=True, exist_ok=True)
+    with retrieval_output.open("w", encoding="utf-8") as sink:
+        for example in examples:
+            normalized = normalizer.normalize(example.question)
+            plan = adapter.build_plan(
+                SearchRequest(
+                    query=normalized.normalized_query,
+                    limit=limit,
+                    metadata={
+                        "raw_query": normalized.raw_query,
+                        "normalized_query": normalized.normalized_query,
+                        "normalized_tokens": normalized.tokens,
+                        "normalizer_name": normalized.normalizer_name,
+                    },
+                )
+            )
+            rows = database_service.execute_search_plan(plan)
+            retrieval_record = RetrievalRecord(
+                query_id=example.query_id,
+                retrieved_chunk_ids=[row["chunk_id"] for row in rows],
+                raw_query=normalized.raw_query,
+                normalized_query=normalized.normalized_query,
+                tokens=normalized.tokens,
+                normalizer_name=normalized.normalizer_name,
+            )
+            retrieval_records.append(retrieval_record)
+            sink.write(
+                json.dumps(
+                    {
+                        "query_id": retrieval_record.query_id,
+                        "raw_query": retrieval_record.raw_query,
+                        "normalized_query": retrieval_record.normalized_query,
+                        "tokens": retrieval_record.tokens,
+                        "normalizer_name": retrieval_record.normalizer_name,
+                        "retrieved_chunk_ids": retrieval_record.retrieved_chunk_ids,
+                    },
+                    ensure_ascii=False,
+                )
+                + "\n"
+            )
+
+    report = experiment_service.evaluate_retrieval(examples=examples, retrieval_records=retrieval_records, k=k)
+    examples_by_query = {example.query_id: example for example in examples}
+    retrieval_by_query = {record.query_id: record for record in retrieval_records}
+    for detail in report["details"]:
+        query_id = detail["query_id"]
+        example = examples_by_query.get(query_id)
+        record = retrieval_by_query.get(query_id)
+        detail["raw_query"] = example.question if example else None
+        detail["normalized_query"] = record.normalized_query if record else None
+        detail["normalized_tokens"] = record.tokens if record else []
+        detail["normalizer_name"] = record.normalizer_name if record else None
+        detail["retrieved_chunk_ids"] = record.retrieved_chunk_ids if record else []
+        detail["relevant_chunk_ids"] = example.relevant_chunk_ids if example else []
+    report["config"] = {
+        "engine": "postgresql-tsvector",
+        "schema_name": schema_name,
+        "query_parser": parser_name,
+        "rank_function": rank_function,
+        "limit": limit,
+        "k": k,
+        "examples_path": str(examples_path),
+        "retrieval_output": str(retrieval_output),
+        "query_normalizer": retrieval_records[0].normalizer_name if retrieval_records else None,
+    }
+    report_output.parent.mkdir(parents=True, exist_ok=True)
+    report_output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(
+        json.dumps(
+            {
+                "query_count": report["query_count"],
+                "average_precision_at_k": report["average_precision_at_k"],
+                "average_recall_at_k": report["average_recall_at_k"],
+                "average_mrr": report["average_mrr"],
+                "report_output": str(report_output),
+                "retrieval_output": str(retrieval_output),
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
     return 0
 
 
@@ -217,12 +395,23 @@ def run_index_ddl(schema_name: str, table: str, config: str) -> int:
 
 
 def run_search_plan(query: str, limit: int, parser_name: str, rank_function: str) -> int:
+    normalizer = build_query_normalizer_from_env()
+    normalized = normalizer.normalize(query)
     adapter = PostgresTSVectorLexicalAdapter(
         query_parser=parser_name,
         rank_function=rank_function,
     )
     service = SearchService(adapter)
-    plan = service.create_lexical_plan(query=query, limit=limit)
+    plan = service.create_lexical_plan(
+        query=normalized.normalized_query,
+        limit=limit,
+        metadata={
+            "raw_query": normalized.raw_query,
+            "normalized_query": normalized.normalized_query,
+            "normalized_tokens": normalized.tokens,
+            "normalizer_name": normalized.normalizer_name,
+        },
+    )
     print(json.dumps(plan, ensure_ascii=False, indent=2))
     return 0
 

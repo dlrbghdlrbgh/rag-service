@@ -47,6 +47,7 @@ class PostgresTSVectorLexicalAdapter(LexicalSearchAdapter):
                 "query_parser": self.query_parser,
                 "rank_function": self.rank_function,
                 "config": self.config,
+                **request.metadata,
             },
         )
 

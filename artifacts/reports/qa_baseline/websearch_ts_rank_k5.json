@@ -1,0 +1,91 @@
+{
+  "k": 5,
+  "query_count": 12,
+  "average_precision_at_k": 0.0,
+  "average_recall_at_k": 0.0,
+  "average_mrr": 0.0,
+  "details": [
+    {
+      "query_id": "qa-chuncheon-v1-001",
+      "precision_at_k": 0.0,
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "query_id": "qa-chuncheon-v1-002",
+      "precision_at_k": 0.0,
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "query_id": "qa-chuncheon-v1-003",
+      "precision_at_k": 0.0,
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "query_id": "qa-chuncheon-v1-004",
+      "precision_at_k": 0.0,
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "query_id": "qa-chuncheon-v1-005",
+      "precision_at_k": 0.0,
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "query_id": "qa-chuncheon-v1-006",
+      "precision_at_k": 0.0,
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "query_id": "qa-chuncheon-v1-007",
+      "precision_at_k": 0.0,
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "query_id": "qa-chuncheon-v1-008",
+      "precision_at_k": 0.0,
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "query_id": "qa-chuncheon-v1-009",
+      "precision_at_k": 0.0,
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "query_id": "qa-chuncheon-v1-010",
+      "precision_at_k": 0.0,
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "query_id": "qa-chuncheon-v1-011",
+      "precision_at_k": 0.0,
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "query_id": "qa-chuncheon-v1-012",
+      "precision_at_k": 0.0,
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0
+    }
+  ],
+  "config": {
+    "engine": "postgresql-tsvector",
+    "schema_name": "ordinance_articles",
+    "query_parser": "websearch_to_tsquery",
+    "rank_function": "ts_rank",
+    "limit": 5,
+    "k": 5,
+    "examples_path": "data/qa/chuncheon_retrieval_qa_v1.jsonl",
+    "retrieval_output": "artifacts/runs/qa_baseline/websearch_ts_rank_k5.jsonl"
+  }
+}

@@ -9,21 +9,25 @@
 1. `README.md`
    - 저장소 구조와 실행 진입점만 확인한다.
    - 연구 배경이나 세부 계획은 `README.md`에 추가하지 않는다.
-2. `docs/00_overview/project-scope.md`
+2. `docs/00_overview/current-status.md`
+   - 전체 진행 상황, 완료된 작업, 남은 작업, 현재 우선순위를 확인한다.
+3. `docs/00_overview/project-scope.md`
    - 프로젝트 범위와 현재 다루는 문제를 확인한다.
-3. `docs/01_requirements/rag-improvement-plan.md`
+4. `docs/01_requirements/rag-improvement-plan.md`
    - 추진 배경, 목표, 수행 내용을 확인한다.
-4. `docs/02_domain/chuncheon-ordinance-domain.md`
+5. `docs/02_domain/chuncheon-ordinance-domain.md`
    - 조례 도메인 구조와 처리 단위를 확인한다.
-5. `docs/03_data/`
+6. `docs/03_data/`
    - 데이터 구조, 수집 전략, 원천 데이터 저장 방식을 확인한다.
-6. `docs/04_architecture/`
+   - QA 데이터셋 작업이면 `docs/03_data/qa-dataset-guideline.md`를 먼저 확인한다.
+7. `docs/04_architecture/`
    - 시스템 구조, PostgreSQL 스키마, Docker Compose 구성을 확인한다.
-7. `docs/05_experiments/`
+8. `docs/05_experiments/`
    - 실험 설계, 비교 대상, 실험 진행 계획을 확인한다.
-8. `docs/06_evaluation/`
+   - 질의 정규화 작업이면 `docs/05_experiments/query-normalization-plan.md`를 먼저 확인한다.
+9. `docs/06_evaluation/`
    - 평가 지표와 벤치마크 기준을 확인한다.
-9. `docs/07_issues/`
+10. `docs/07_issues/`
    - 이미 발생한 시행착오, 보류 이슈, 장애 이력을 확인한다.
 
 ## 2. 문서 위치 규칙
@@ -31,7 +35,7 @@
 - `README.md`
   - 프로젝트 구조, 디렉터리 역할, 실행 진입점만 작성한다.
 - `docs/00_overview`
-  - 프로젝트 범위, 현재 목표, 큰 방향을 정리한다.
+  - 프로젝트 범위, 현재 목표, 전체 진행 상황, 큰 방향을 정리한다.
 - `docs/01_requirements`
   - 추진 계획, 요구사항, 연구 필요성과 목표를 정리한다.
 - `docs/02_domain`
@@ -97,14 +101,22 @@
 ## 7. 현재 기준 문서
 
 - 추진 계획: `docs/01_requirements/rag-improvement-plan.md`
+- 전체 진행 상황: `docs/00_overview/current-status.md`
 - 데이터 수집: `docs/03_data/elis-chuncheon-collection.md`
 - 데이터 구조: `docs/03_data/dataset-schema.md`
+- QA 가이드: `docs/03_data/qa-dataset-guideline.md`
 - 시스템 구조: `docs/04_architecture/system-architecture.md`
 - DB 스키마: `docs/04_architecture/postgresql-schema.md`
 - Docker DB 실행: `docs/04_architecture/postgresql-docker-compose.md`
 - 실험 계획: `docs/05_experiments/experiment-plan.md`
+- 질의 정규화 계획: `docs/05_experiments/query-normalization-plan.md`
 - 평가 계획: `docs/06_evaluation/benchmark-plan.md`
+- baseline 결과: `docs/06_evaluation/qa-v1-baseline-results.md`
+- 질의 정규화 결과: `docs/06_evaluation/query-normalization-results.md`
 - 보류 이슈: `docs/07_issues/deferred-search-engine-options.md`
+- 정규화 시행착오: `docs/07_issues/normalization/chuncheon-supplementary-duplicate-ids.md`
+- 검색 시행착오: `docs/07_issues/retrieval/postgresql-tsvector-korean-query-mismatch.md`
+- 검색 후속 이슈: `docs/07_issues/retrieval/lindera-query-normalization-remaining-failures.md`
 
 ## 8. 작업 전 체크리스트
 

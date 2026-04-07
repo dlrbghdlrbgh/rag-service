@@ -1,0 +1,259 @@
+{
+  "k": 5,
+  "query_count": 12,
+  "average_precision_at_k": 0.47500000000000003,
+  "average_recall_at_k": 0.5833333333333334,
+  "average_mrr": 0.5277777777777778,
+  "details": [
+    {
+      "query_id": "qa-chuncheon-v1-001",
+      "precision_at_k": 1.0,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "raw_query": "춘천시 양육비 이행확보 지원 조례에서 지원대상은 누구인가?",
+      "normalized_query": "양육비 이행확보 지원대상",
+      "normalized_tokens": [
+        "양육비",
+        "이행확보",
+        "지원대상"
+      ],
+      "normalizer_name": "lindera-ko-noun",
+      "retrieved_chunk_ids": [
+        "42110106208056::제4조::main"
+      ],
+      "relevant_chunk_ids": [
+        "42110106208056::제4조::main"
+      ]
+    },
+    {
+      "query_id": "qa-chuncheon-v1-002",
+      "precision_at_k": 1.0,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "raw_query": "춘천시 양육비 이행확보 지원사업에는 어떤 내용이 포함되는가?",
+      "normalized_query": "양육비 이행확보 지원사업",
+      "normalized_tokens": [
+        "양육비",
+        "이행확보",
+        "지원사업"
+      ],
+      "normalizer_name": "lindera-ko-noun",
+      "retrieved_chunk_ids": [
+        "42110106208056::제5조::main"
+      ],
+      "relevant_chunk_ids": [
+        "42110106208056::제5조::main"
+      ]
+    },
+    {
+      "query_id": "qa-chuncheon-v1-003",
+      "precision_at_k": 0.0,
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "raw_query": "양육비 이행확보 지원을 위해 시장은 무엇을 마련해야 하나?",
+      "normalized_query": "양육비 이행확보 시장",
+      "normalized_tokens": [
+        "양육비",
+        "이행확보",
+        "시장"
+      ],
+      "normalizer_name": "lindera-ko-noun",
+      "retrieved_chunk_ids": [
+        "42110106208056::제3조::①"
+      ],
+      "relevant_chunk_ids": [
+        "42110106208056::제3조::②"
+      ]
+    },
+    {
+      "query_id": "qa-chuncheon-v1-004",
+      "precision_at_k": 1.0,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "raw_query": "강원관광재단은 어떤 사업을 수행하는가?",
+      "normalized_query": "강원관광재단 사업",
+      "normalized_tokens": [
+        "강원관광재단",
+        "사업"
+      ],
+      "normalizer_name": "lindera-ko-noun",
+      "retrieved_chunk_ids": [
+        "42110119286002::제2조::main"
+      ],
+      "relevant_chunk_ids": [
+        "42110119286002::제2조::main"
+      ]
+    },
+    {
+      "query_id": "qa-chuncheon-v1-005",
+      "precision_at_k": 1.0,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "raw_query": "춘천시장은 강원관광재단에 어떤 재정지원을 할 수 있는가?",
+      "normalized_query": "춘천시장 강원관광재단 재정지원",
+      "normalized_tokens": [
+        "춘천시장",
+        "강원관광재단",
+        "재정지원"
+      ],
+      "normalizer_name": "lindera-ko-noun",
+      "retrieved_chunk_ids": [
+        "42110119286002::제3조::main"
+      ],
+      "relevant_chunk_ids": [
+        "42110119286002::제3조::main"
+      ]
+    },
+    {
+      "query_id": "qa-chuncheon-v1-006",
+      "precision_at_k": 0.2,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "raw_query": "춘천시 사회적경제 육성 및 지원 조례에서 사회적경제는 무엇을 뜻하는가?",
+      "normalized_query": "사회적경제",
+      "normalized_tokens": [
+        "사회적경제"
+      ],
+      "normalizer_name": "lindera-ko-noun",
+      "retrieved_chunk_ids": [
+        "42110107211055::제5조::②",
+        "42110107211055::제17조::②",
+        "42110107211055::제2조::main",
+        "42110107211055::제6조::①",
+        "42110107211055::제11조::main"
+      ],
+      "relevant_chunk_ids": [
+        "42110107211055::제2조::main"
+      ]
+    },
+    {
+      "query_id": "qa-chuncheon-v1-007",
+      "precision_at_k": 0.0,
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "raw_query": "사회적경제 활성화를 위해 춘천시장의 책무는 무엇인가?",
+      "normalized_query": "사회적경제 활성화 춘천시장 책무",
+      "normalized_tokens": [
+        "사회적경제",
+        "활성화",
+        "춘천시장",
+        "책무"
+      ],
+      "normalizer_name": "lindera-ko-noun",
+      "retrieved_chunk_ids": [],
+      "relevant_chunk_ids": [
+        "42110107211055::제3조::main"
+      ]
+    },
+    {
+      "query_id": "qa-chuncheon-v1-008",
+      "precision_at_k": 0.0,
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "raw_query": "춘천시가 설치한 공설묘지와 공설화장시설 등의 명칭은 무엇인가?",
+      "normalized_query": "설치 공설묘지 공설화장시설 명칭",
+      "normalized_tokens": [
+        "설치",
+        "공설묘지",
+        "공설화장시설",
+        "명칭"
+      ],
+      "normalizer_name": "lindera-ko-noun",
+      "retrieved_chunk_ids": [],
+      "relevant_chunk_ids": [
+        "42110106243001::제2조::①"
+      ]
+    },
+    {
+      "query_id": "qa-chuncheon-v1-009",
+      "precision_at_k": 0.0,
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "raw_query": "장기등·인체조직 기증자는 안식공원 관리비를 면제받을 수 있는가?",
+      "normalized_query": "장기등 인체조직 기증자 안식공원 관리비 면제",
+      "normalized_tokens": [
+        "장기등",
+        "인체조직",
+        "기증자",
+        "안식공원",
+        "관리비",
+        "면제"
+      ],
+      "normalizer_name": "lindera-ko-noun",
+      "retrieved_chunk_ids": [],
+      "relevant_chunk_ids": [
+        "42110106243001::제6조의2(관리비 면제)::main"
+      ]
+    },
+    {
+      "query_id": "qa-chuncheon-v1-010",
+      "precision_at_k": 0.0,
+      "recall_at_k": 0.0,
+      "reciprocal_rank": 0.0,
+      "raw_query": "춘천시의회 또는 위원회에 출석해 답변할 수 있는 관계공무원 범위는 어떻게 되는가?",
+      "normalized_query": "춘천시의회 위원회 출석 답변 관계공무원",
+      "normalized_tokens": [
+        "춘천시의회",
+        "위원회",
+        "출석",
+        "답변",
+        "관계공무원"
+      ],
+      "normalizer_name": "lindera-ko-noun",
+      "retrieved_chunk_ids": [],
+      "relevant_chunk_ids": [
+        "42110102000002::제2조::main"
+      ]
+    },
+    {
+      "query_id": "qa-chuncheon-v1-011",
+      "precision_at_k": 1.0,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "raw_query": "춘천시 아동복지 증진 조례의 목적은 무엇인가?",
+      "normalized_query": "아동복지 목적",
+      "normalized_tokens": [
+        "아동복지",
+        "목적"
+      ],
+      "normalizer_name": "lindera-ko-noun",
+      "retrieved_chunk_ids": [
+        "42110106262016::제1조::main"
+      ],
+      "relevant_chunk_ids": [
+        "42110106262016::제1조::main"
+      ]
+    },
+    {
+      "query_id": "qa-chuncheon-v1-012",
+      "precision_at_k": 0.5,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0,
+      "raw_query": "춘천도시공사는 어떤 사업을 할 수 있는가?",
+      "normalized_query": "춘천도시공사 사업",
+      "normalized_tokens": [
+        "춘천도시공사",
+        "사업"
+      ],
+      "normalizer_name": "lindera-ko-noun",
+      "retrieved_chunk_ids": [
+        "42110105201045::제23조::main",
+        "42110105201045::제27조::②"
+      ],
+      "relevant_chunk_ids": [
+        "42110105201045::제23조::main"
+      ]
+    }
+  ],
+  "config": {
+    "engine": "postgresql-tsvector",
+    "schema_name": "ordinance_articles",
+    "query_parser": "websearch_to_tsquery",
+    "rank_function": "ts_rank_cd",
+    "limit": 5,
+    "k": 5,
+    "examples_path": "data/qa/chuncheon_retrieval_qa_v1.jsonl",
+    "retrieval_output": "artifacts/runs/query_normalization/websearch_ts_rank_cd_k5.jsonl",
+    "query_normalizer": "lindera-ko-noun"
+  }
+}

@@ -49,10 +49,12 @@
 
 - 저장 위치: `data/qa/`
 - 권장 형식: JSONL
+- 작성 가이드: `docs/03_data/qa-dataset-guideline.md`
+- 현재 파일: `data/qa/chuncheon_retrieval_qa_v1.jsonl`
 
 ```json
 {
-  "query_id": "qa-001",
+  "query_id": "qa-chuncheon-v1-001",
   "question": "조례의 목적은 무엇인가?",
   "relevant_chunk_ids": ["ordinance-001::제1조::1"],
   "reference_answer": "조례의 목적은 ..."

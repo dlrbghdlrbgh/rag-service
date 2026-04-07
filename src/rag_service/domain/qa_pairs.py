@@ -13,6 +13,10 @@ class QuestionAnswerExample:
 class RetrievalRecord:
     query_id: str
     retrieved_chunk_ids: list[str] = field(default_factory=list)
+    raw_query: str | None = None
+    normalized_query: str | None = None
+    tokens: list[str] = field(default_factory=list)
+    normalizer_name: str | None = None
 
 
 @dataclass(slots=True)
