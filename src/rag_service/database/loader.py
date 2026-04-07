@@ -109,7 +109,7 @@ class OrdinanceArticlesLoader:
                             article["article_no"],
                             article.get("article_title", ""),
                             article_order,
-                            article["article_no"] == "부칙",
+                            article["article_no"].startswith("부칙"),
                             json.dumps(article.get("metadata", {}), ensure_ascii=False),
                         ),
                     )
@@ -245,7 +245,7 @@ class OrdinanceArticlesLoader:
         return parse_qs(urlparse(source_uri).query).get("histNo", [None])[0]
 
     def _infer_chunk_type(self, article_no: str | None, paragraph_no: str | None) -> str:
-        if article_no == "부칙":
+        if article_no and article_no.startswith("부칙"):
             return "supplementary"
         if paragraph_no is None:
             return "article"

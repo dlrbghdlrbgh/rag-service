@@ -92,9 +92,13 @@ class ElisParser:
         )
 
         articles: list[OrdinanceArticle] = []
+        supplementary_index = 0
         for block in soup.select("#bdtSrch .cont-area > div.txt"):
             article = self._parse_article_block(block)
             if article is not None:
+                if self._is_supplementary_block(block):
+                    supplementary_index += 1
+                    article = self._normalize_supplementary_article(article, supplementary_index)
                 articles.append(article)
 
         return OrdinanceDocument(
@@ -158,12 +162,29 @@ class ElisParser:
                     text=line_text,
                 )
             )
+        normalized_paragraphs = self._deduplicate_paragraph_numbers(normalized_paragraphs)
 
         return OrdinanceArticle(
             article_no=article_no,
             article_title=article_title,
             paragraphs=normalized_paragraphs,
         )
+
+    def _normalize_supplementary_article(self, article: OrdinanceArticle, supplementary_index: int) -> OrdinanceArticle:
+        supplementary_prefix = "부칙" if supplementary_index == 1 else f"부칙{supplementary_index}"
+        if article.article_no == "부칙":
+            return OrdinanceArticle(
+                article_no=supplementary_prefix,
+                article_title=article.article_title,
+                paragraphs=article.paragraphs,
+            )
+        if article.article_no.startswith("제"):
+            return OrdinanceArticle(
+                article_no=f"{supplementary_prefix} {article.article_no}",
+                article_title=article.article_title,
+                paragraphs=article.paragraphs,
+            )
+        return article
 
     def _build_metadata(self, source_url: str, enactment_line: str, department_line: str) -> dict[str, Any]:
         effective_date = None
@@ -212,5 +233,19 @@ class ElisParser:
             prefix = cell_text.replace(title, "", 1).strip()
         return prefix.split()[0] if prefix else ""
 
+    def _is_supplementary_block(self, block: Tag) -> bool:
+        block_id = (block.get("id") or "").upper()
+        return block_id.startswith("BUC")
+
     def _normalize_whitespace(self, value: str) -> str:
         return " ".join(value.replace("\xa0", " ").split())
+
+    def _deduplicate_paragraph_numbers(self, paragraphs: list[OrdinanceParagraph]) -> list[OrdinanceParagraph]:
+        seen: dict[str, int] = {}
+        deduplicated: list[OrdinanceParagraph] = []
+        for paragraph in paragraphs:
+            count = seen.get(paragraph.paragraph_no, 0) + 1
+            seen[paragraph.paragraph_no] = count
+            paragraph_no = paragraph.paragraph_no if count == 1 else f"{paragraph.paragraph_no}#{count}"
+            deduplicated.append(OrdinanceParagraph(paragraph_no=paragraph_no, text=paragraph.text))
+        return deduplicated
