@@ -8,7 +8,10 @@ CLI 중심으로 춘천시 조례 대상 RAG 개선 실험을 수행하기 위�
 rag-seervice/
 ├─ README.md
 ├─ main.py
+├─ docker-compose.yml
 ├─ pyproject.toml
+├─ docker/
+│  └─ postgres/init/
 ├─ docs/
 │  ├─ 00_overview/
 │  ├─ 01_requirements/
@@ -24,6 +27,7 @@ rag-seervice/
 │  ├─ evaluation/
 │  ├─ ingestion/
 │  ├─ interfaces/cli/
+│  ├─ database/
 │  ├─ preprocessing/
 │  ├─ retrieval/
 │  ├─ services/
@@ -60,3 +64,4 @@ rag-seervice/
 
 - 로컬 실행: `python main.py --help`
 - 모듈 실행: `PYTHONPATH=src python -m rag_service --help`
+- Docker DB 기동: `docker compose up -d`

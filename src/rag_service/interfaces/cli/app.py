@@ -3,9 +3,12 @@ import json
 from pathlib import Path
 from typing import Any
 
+from rag_service.database.settings import PostgresSettings
 from rag_service.domain.qa_pairs import QuestionAnswerExample, RetrievalRecord
 from rag_service.services.collection_service import CollectionService
+from rag_service.services.database_service import DatabaseService
 from rag_service.preprocessing.chunkers.ordinance_chunker import OrdinanceChunker
+from rag_service.retrieval.interfaces import SearchRequest
 from rag_service.retrieval.lexical.postgresql_tsv import PostgresTSVectorLexicalAdapter
 from rag_service.services.experiment_service import ExperimentService
 from rag_service.services.search_service import SearchService
@@ -53,8 +56,41 @@ def build_parser() -> argparse.ArgumentParser:
     build_chunks.add_argument("--input", required=True, type=Path, help="Path to normalized JSONL")
     build_chunks.add_argument("--output", required=True, type=Path, help="Path to chunk JSONL")
 
+    db_init = subparsers.add_parser("db-init", help="Create PostgreSQL ordinance_articles schema")
+    db_init.add_argument("--schema", default="ordinance_articles", help="PostgreSQL schema name")
+
+    db_load = subparsers.add_parser("db-load-elis-chuncheon", help="Load ELIS Chuncheon data into PostgreSQL")
+    db_load.add_argument("--schema", default="ordinance_articles", help="PostgreSQL schema name")
+    db_load.add_argument(
+        "--manifest-dir",
+        default=Path("data/raw/sources/elis/chuncheon/manifest"),
+        type=Path,
+        help="Path to raw manifest directory",
+    )
+    db_load.add_argument(
+        "--documents",
+        default=Path("data/interim/normalized/elis/chuncheon/ordinances.jsonl"),
+        type=Path,
+        help="Path to normalized ordinance JSONL",
+    )
+    db_load.add_argument(
+        "--chunks",
+        default=Path("data/processed/chunks/chuncheon_ordinance_chunks.jsonl"),
+        type=Path,
+        help="Path to chunk JSONL",
+    )
+    db_load.add_argument("--qa", type=Path, help="Optional QA JSONL path")
+
+    db_search = subparsers.add_parser("db-search", help="Run PostgreSQL text search against stored chunks")
+    db_search.add_argument("query", help="Search query")
+    db_search.add_argument("--schema", default="ordinance_articles", help="PostgreSQL schema name")
+    db_search.add_argument("--limit", default=5, type=int)
+    db_search.add_argument("--parser", default="plainto_tsquery", choices=("plainto_tsquery", "websearch_to_tsquery"))
+    db_search.add_argument("--rank", default="ts_rank_cd", choices=("ts_rank", "ts_rank_cd"))
+
     index_ddl = subparsers.add_parser("index-ddl", help="Print PostgreSQL lexical search DDL")
-    index_ddl.add_argument("--table", default="ordinance_chunks")
+    index_ddl.add_argument("--schema", default="ordinance_articles")
+    index_ddl.add_argument("--table", default="chunks")
     index_ddl.add_argument("--config", default="simple")
 
     search_plan = subparsers.add_parser("search-plan", help="Print PostgreSQL lexical search SQL")
@@ -84,8 +120,14 @@ def main(argv: list[str] | None = None) -> int:
         return run_normalize_elis_chuncheon(args.raw_root, args.output)
     if args.command == "build-chunks":
         return run_build_chunks(args.input, args.output)
+    if args.command == "db-init":
+        return run_db_init(args.schema)
+    if args.command == "db-load-elis-chuncheon":
+        return run_db_load_elis_chuncheon(args.schema, args.manifest_dir, args.documents, args.chunks, args.qa)
+    if args.command == "db-search":
+        return run_db_search(args.query, args.schema, args.limit, args.parser, args.rank)
     if args.command == "index-ddl":
-        return run_index_ddl(args.table, args.config)
+        return run_index_ddl(args.schema, args.table, args.config)
     if args.command == "search-plan":
         return run_search_plan(args.query, args.limit, args.parser, args.rank)
     if args.command == "evaluate":
@@ -127,8 +169,49 @@ def run_build_chunks(input_path: Path, output_path: Path) -> int:
     return 0
 
 
-def run_index_ddl(table: str, config: str) -> int:
-    adapter = PostgresTSVectorLexicalAdapter(table_name=table, config=config)
+def run_db_init(schema_name: str) -> int:
+    settings = PostgresSettings.from_env(schema_name=schema_name)
+    service = DatabaseService(settings)
+    service.initialize_schema()
+    print(json.dumps({"schema": schema_name, "status": "initialized"}, ensure_ascii=False, indent=2))
+    return 0
+
+
+def run_db_load_elis_chuncheon(
+    schema_name: str,
+    manifest_dir: Path,
+    documents_path: Path,
+    chunks_path: Path,
+    qa_path: Path | None,
+) -> int:
+    settings = PostgresSettings.from_env(schema_name=schema_name)
+    service = DatabaseService(settings)
+    summary = service.load_elis_chuncheon(
+        manifest_dir=manifest_dir,
+        documents_path=documents_path,
+        chunks_path=chunks_path,
+        qa_path=qa_path,
+    )
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    return 0
+
+
+def run_db_search(query: str, schema_name: str, limit: int, parser_name: str, rank_function: str) -> int:
+    settings = PostgresSettings.from_env(schema_name=schema_name)
+    service = DatabaseService(settings)
+    adapter = PostgresTSVectorLexicalAdapter(
+        schema_name=schema_name,
+        query_parser=parser_name,
+        rank_function=rank_function,
+    )
+    plan = adapter.build_plan(SearchRequest(query=query, limit=limit))
+    rows = service.execute_search_plan(plan)
+    print(json.dumps({"plan": {"sql": plan.sql, "params": plan.params}, "rows": rows}, ensure_ascii=False, indent=2))
+    return 0
+
+
+def run_index_ddl(schema_name: str, table: str, config: str) -> int:
+    adapter = PostgresTSVectorLexicalAdapter(schema_name=schema_name, table_name=table, config=config)
     print(adapter.build_index_ddl())
     return 0
 

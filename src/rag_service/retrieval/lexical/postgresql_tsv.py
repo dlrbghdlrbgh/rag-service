@@ -9,7 +9,8 @@ ALLOWED_RANK_FUNCTIONS = {"ts_rank", "ts_rank_cd"}
 
 @dataclass(slots=True)
 class PostgresTSVectorLexicalAdapter(LexicalSearchAdapter):
-    table_name: str = "ordinance_chunks"
+    schema_name: str = "ordinance_articles"
+    table_name: str = "chunks"
     vector_column: str = "search_vector"
     content_column: str = "content"
     query_parser: str = "plainto_tsquery"
@@ -23,12 +24,13 @@ class PostgresTSVectorLexicalAdapter(LexicalSearchAdapter):
             raise ValueError(f"Unsupported rank function: {self.rank_function}")
 
     def build_plan(self, request: SearchRequest) -> SearchPlan:
+        qualified_table = f"{self.schema_name}.{self.table_name}" if self.schema_name else self.table_name
         query_sql = f"{self.query_parser}(%s, %s)"
         rank_sql = f"{self.rank_function}({self.vector_column}, {query_sql})"
         sql = (
             f"SELECT chunk_id, document_id, ordinance_title, article_no, paragraph_no, "
             f"{self.content_column}, {rank_sql} AS score "
-            f"FROM {self.table_name} "
+            f"FROM {qualified_table} "
             f"WHERE {self.vector_column} @@ {query_sql} "
             f"ORDER BY score DESC, chunk_id ASC "
             f"LIMIT %s;"
@@ -40,6 +42,7 @@ class PostgresTSVectorLexicalAdapter(LexicalSearchAdapter):
             sql=sql,
             params=params,
             metadata={
+                "schema_name": self.schema_name,
                 "table_name": self.table_name,
                 "query_parser": self.query_parser,
                 "rank_function": self.rank_function,
@@ -48,9 +51,11 @@ class PostgresTSVectorLexicalAdapter(LexicalSearchAdapter):
         )
 
     def build_index_ddl(self) -> str:
+        qualified_table = f"{self.schema_name}.{self.table_name}" if self.schema_name else self.table_name
+        index_prefix = f"{self.schema_name}_{self.table_name}" if self.schema_name else self.table_name
         return "\n".join(
             [
-                f"ALTER TABLE {self.table_name}",
+                f"ALTER TABLE {qualified_table}",
                 f"ADD COLUMN IF NOT EXISTS {self.vector_column} tsvector",
                 "GENERATED ALWAYS AS (",
                 f"    setweight(to_tsvector('{self.config}', coalesce(ordinance_title, '')), 'A') ||",
@@ -58,8 +63,8 @@ class PostgresTSVectorLexicalAdapter(LexicalSearchAdapter):
                 f"    setweight(to_tsvector('{self.config}', coalesce({self.content_column}, '')), 'C')",
                 ") STORED;",
                 "",
-                f"CREATE INDEX IF NOT EXISTS idx_{self.table_name}_{self.vector_column}",
-                f"ON {self.table_name} USING GIN ({self.vector_column});",
+                f"CREATE INDEX IF NOT EXISTS idx_{index_prefix}_{self.vector_column}",
+                f"ON {qualified_table} USING GIN ({self.vector_column});",
             ]
         )
 
