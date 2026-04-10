@@ -39,3 +39,9 @@ class DatabaseService:
         with self.client.connect() as connection, connection.cursor() as cursor:
             cursor.execute(plan.sql, plan.params)
             return list(cursor.fetchall())
+
+    def refresh_chunk_search_terms(self) -> dict[str, int]:
+        with self.client.connect() as connection:
+            summary = self.loader.refresh_chunk_search_terms(connection)
+            connection.commit()
+        return summary

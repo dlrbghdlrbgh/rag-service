@@ -60,6 +60,12 @@ def build_parser() -> argparse.ArgumentParser:
     db_init = subparsers.add_parser("db-init", help="Create PostgreSQL ordinance_articles schema")
     db_init.add_argument("--schema", default="ordinance_articles", help="PostgreSQL schema name")
 
+    db_refresh_terms = subparsers.add_parser(
+        "db-refresh-chunk-terms",
+        help="Refresh chunk lexical term columns using Lindera-based normalization",
+    )
+    db_refresh_terms.add_argument("--schema", default="ordinance_articles", help="PostgreSQL schema name")
+
     db_load = subparsers.add_parser("db-load-elis-chuncheon", help="Load ELIS Chuncheon data into PostgreSQL")
     db_load.add_argument("--schema", default="ordinance_articles", help="PostgreSQL schema name")
     db_load.add_argument(
@@ -155,6 +161,8 @@ def main(argv: list[str] | None = None) -> int:
         return run_build_chunks(args.input, args.output)
     if args.command == "db-init":
         return run_db_init(args.schema)
+    if args.command == "db-refresh-chunk-terms":
+        return run_db_refresh_chunk_terms(args.schema)
     if args.command == "db-load-elis-chuncheon":
         return run_db_load_elis_chuncheon(args.schema, args.manifest_dir, args.documents, args.chunks, args.qa)
     if args.command == "db-search":
@@ -218,6 +226,15 @@ def run_db_init(schema_name: str) -> int:
     service = DatabaseService(settings)
     service.initialize_schema()
     print(json.dumps({"schema": schema_name, "status": "initialized"}, ensure_ascii=False, indent=2))
+    return 0
+
+
+def run_db_refresh_chunk_terms(schema_name: str) -> int:
+    settings = PostgresSettings.from_env(schema_name=schema_name)
+    service = DatabaseService(settings)
+    summary = service.refresh_chunk_search_terms()
+    summary["schema"] = schema_name
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0
 
 

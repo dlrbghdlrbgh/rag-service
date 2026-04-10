@@ -97,7 +97,14 @@ class LinderaKoNounQueryNormalizer(QueryNormalizer):
                 normalizer_name="lindera-ko-noun-fallback",
             )
 
-        lindera_tokens = self._normalize_with_lindera(cleaned_query)
+        lindera_tokens = self._tokenize_with_lindera(cleaned_query)
+        if lindera_tokens:
+            lindera_tokens = self._post_process_tokens(
+                lindera_tokens,
+                stopwords=QUESTION_STOPWORDS,
+                max_tokens=self.max_tokens,
+                prune_subtokens=True,
+            )
         if "뜻" in cleaned_query and lindera_tokens:
             lindera_tokens = lindera_tokens[:1]
         if lindera_tokens:
@@ -108,7 +115,13 @@ class LinderaKoNounQueryNormalizer(QueryNormalizer):
                 normalizer_name="lindera-ko-noun",
             )
 
-        fallback_tokens = self._fallback_tokens(cleaned_query)
+        fallback_tokens = self._fallback_tokens(
+            cleaned_query,
+            stopwords=QUESTION_STOPWORDS,
+            max_tokens=self.max_tokens,
+            prune_subtokens=True,
+            strip_suffixes=True,
+        )
         if "뜻" in cleaned_query and fallback_tokens:
             fallback_tokens = fallback_tokens[:1]
         if fallback_tokens:
@@ -129,7 +142,18 @@ class LinderaKoNounQueryNormalizer(QueryNormalizer):
             metadata={"fallback_reason": self._tokenizer_unavailable_reason},
         )
 
-    def _normalize_with_lindera(self, query: str) -> list[str]:
+    def normalize_document_text(self, text: str) -> str:
+        return " ".join(
+            self._extract_terms(
+                text,
+                stopwords=None,
+                max_tokens=None,
+                prune_subtokens=False,
+                strip_suffixes=False,
+            )
+        )
+
+    def _tokenize_with_lindera(self, query: str) -> list[str]:
         tokenizer = self._get_tokenizer()
         if tokenizer is None:
             return []
@@ -143,9 +167,7 @@ class LinderaKoNounQueryNormalizer(QueryNormalizer):
             nonlocal compound_parts
             if not compound_parts:
                 return
-            candidate = "".join(compound_parts)
-            if self._is_valid_token(candidate):
-                tokens.append(candidate)
+            tokens.append("".join(compound_parts))
             compound_parts = []
 
         for token in tokenizer.tokenize(query):
@@ -172,16 +194,55 @@ class LinderaKoNounQueryNormalizer(QueryNormalizer):
             previous_end = token.byte_end
 
         flush_compound()
-        return self._dedupe_tokens(tokens)[: self.max_tokens]
+        return tokens
 
-    def _fallback_tokens(self, query: str) -> list[str]:
+    def _extract_terms(
+        self,
+        text: str,
+        stopwords: set[str] | None,
+        max_tokens: int | None,
+        prune_subtokens: bool,
+        strip_suffixes: bool,
+    ) -> list[str]:
+        cleaned_text = self._clean_query(text)
+        if not cleaned_text:
+            return []
+        lindera_tokens = self._tokenize_with_lindera(cleaned_text)
+        if lindera_tokens:
+            return self._post_process_tokens(
+                lindera_tokens,
+                stopwords=stopwords,
+                max_tokens=max_tokens,
+                prune_subtokens=prune_subtokens,
+            )
+        return self._fallback_tokens(
+            cleaned_text,
+            stopwords=stopwords,
+            max_tokens=max_tokens,
+            prune_subtokens=prune_subtokens,
+            strip_suffixes=strip_suffixes,
+        )
+
+    def _fallback_tokens(
+        self,
+        query: str,
+        stopwords: set[str] | None,
+        max_tokens: int | None,
+        prune_subtokens: bool,
+        strip_suffixes: bool,
+    ) -> list[str]:
         tokens: list[str] = []
         normalized_query = WHITESPACE_PATTERN.sub(" ", NON_TEXT_PATTERN.sub(" ", query)).strip()
         for raw_token in normalized_query.split():
-            candidate = self._strip_suffixes(raw_token)
-            if self._is_valid_token(candidate):
+            candidate = self._strip_suffixes(raw_token) if strip_suffixes else raw_token
+            if self._is_valid_token(candidate, stopwords=stopwords):
                 tokens.append(candidate)
-        return self._dedupe_tokens(tokens)[: self.max_tokens]
+        return self._post_process_tokens(
+            tokens,
+            stopwords=stopwords,
+            max_tokens=max_tokens,
+            prune_subtokens=prune_subtokens,
+        )
 
     def _get_tokenizer(self) -> Any | None:
         if self._tokenizer is not None:
@@ -218,13 +279,28 @@ class LinderaKoNounQueryNormalizer(QueryNormalizer):
                 break
         return candidate
 
-    def _is_valid_token(self, token: str) -> bool:
+    def _is_valid_token(self, token: str, stopwords: set[str] | None) -> bool:
         token = token.strip()
         if len(token) <= 1:
             return False
-        if token in QUESTION_STOPWORDS:
+        if stopwords and token in stopwords:
             return False
         return True
+
+    def _post_process_tokens(
+        self,
+        tokens: list[str],
+        stopwords: set[str] | None,
+        max_tokens: int | None,
+        prune_subtokens: bool,
+    ) -> list[str]:
+        filtered = [token for token in tokens if self._is_valid_token(token, stopwords=stopwords)]
+        deduped = self._dedupe_tokens(filtered)
+        if prune_subtokens:
+            deduped = self._prune_subtokens(deduped)
+        if max_tokens is not None:
+            return deduped[:max_tokens]
+        return deduped
 
     def _dedupe_tokens(self, tokens: list[str]) -> list[str]:
         seen: set[str] = set()
@@ -234,9 +310,12 @@ class LinderaKoNounQueryNormalizer(QueryNormalizer):
                 continue
             seen.add(token)
             deduped.append(token)
+        return deduped
+
+    def _prune_subtokens(self, tokens: list[str]) -> list[str]:
         pruned: list[str] = []
-        for token in deduped:
-            if any(token != other and token in other for other in deduped):
+        for token in tokens:
+            if any(token != other and token in other for other in tokens):
                 continue
             pruned.append(token)
         return pruned

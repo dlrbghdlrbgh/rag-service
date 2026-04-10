@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 
 from rag_service.retrieval.query_normalization import LinderaKoNounQueryNormalizer
 
@@ -58,7 +59,7 @@ class QueryNormalizationTest(unittest.TestCase):
         self.assertEqual(normalized.tokens, ["사회적경제"])
 
     def test_rule_based_fallback_removes_suffixes(self) -> None:
-        normalizer = LinderaKoNounQueryNormalizer()
+        normalizer = LinderaKoNounQueryNormalizer(dictionary_path=Path("/nonexistent/lindera-ko-dic"))
 
         normalized = normalizer.normalize("춘천시 양육비 이행확보 지원 조례에서 지원대상은 누구인가?")
 

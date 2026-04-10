@@ -86,6 +86,7 @@
 - 개발용 DB는 `docker-compose.yml`로 실행한다.
 - raw HTML은 파일로 보존하고, DB에는 정규화 본문과 메타데이터를 적재한다.
 - 검색/적재 구조를 바꿀 때는 반드시 관련 문서를 먼저 찾고 수정한다.
+- lexical 검색 컬럼을 바꿀 때는 `docs/04_architecture/postgresql-schema.md`와 `docs/06_evaluation/query-normalization-results.md`를 함께 갱신한다.
 
 ## 6. 문서 업데이트가 필요한 경우
 
@@ -113,6 +114,7 @@
 - 평가 계획: `docs/06_evaluation/benchmark-plan.md`
 - baseline 결과: `docs/06_evaluation/qa-v1-baseline-results.md`
 - 질의 정규화 결과: `docs/06_evaluation/query-normalization-results.md`
+- DB 형태소 기준: `docs/04_architecture/postgresql-schema.md`
 - 보류 이슈: `docs/07_issues/deferred-search-engine-options.md`
 - 정규화 시행착오: `docs/07_issues/normalization/chuncheon-supplementary-duplicate-ids.md`
 - 검색 시행착오: `docs/07_issues/retrieval/postgresql-tsvector-korean-query-mismatch.md`

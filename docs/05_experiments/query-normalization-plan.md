@@ -8,15 +8,15 @@
 
 ## 적용 범위
 
-- 입력: 사용자 원문 질문
+- 입력: 사용자 원문 질문, `chunks` 원문 텍스트
 - 적용 지점:
   - `db-search`
   - `db-benchmark-qa`
+  - `chunks` term 컬럼 생성
 - 비적용 지점:
-  - 문서 `search_vector` 생성 방식
   - chunk 구조
 
-## 1차 구현 방식
+## 구현 방식
 
 - 기본 분석기: `lindera-python` + `ko-dic`
 - 기본 전략:
@@ -26,6 +26,11 @@
   - 길이 1 토큰 제거
   - 중복 토큰 제거
   - 질의 의도 stopword 제거
+- 문서 측:
+  - `ordinance_title_terms`
+  - `article_title_terms`
+  - `content_terms`
+  - 위 3개 컬럼으로 `search_vector` 생성
 - fallback:
   - Lindera 또는 사전 경로가 없으면 규칙 기반 정규화 사용
 

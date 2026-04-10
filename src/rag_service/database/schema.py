@@ -63,13 +63,25 @@ CREATE TABLE IF NOT EXISTS {schema}.chunks (
     article_title text,
     paragraph_no text,
     content text NOT NULL,
-    metadata jsonb NOT NULL DEFAULT '{{}}'::jsonb,
-    search_vector tsvector GENERATED ALWAYS AS (
-        setweight(to_tsvector('simple', coalesce(ordinance_title, '')), 'A') ||
-        setweight(to_tsvector('simple', coalesce(article_title, '')), 'B') ||
-        setweight(to_tsvector('simple', coalesce(content, '')), 'C')
-    ) STORED
+    metadata jsonb NOT NULL DEFAULT '{{}}'::jsonb
 );
+
+ALTER TABLE {schema}.chunks
+    ADD COLUMN IF NOT EXISTS ordinance_title_terms text NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS article_title_terms text NOT NULL DEFAULT '',
+    ADD COLUMN IF NOT EXISTS content_terms text NOT NULL DEFAULT '';
+
+DROP INDEX IF EXISTS idx_{schema}_chunks_search_vector;
+
+ALTER TABLE {schema}.chunks
+    DROP COLUMN IF EXISTS search_vector;
+
+ALTER TABLE {schema}.chunks
+    ADD COLUMN IF NOT EXISTS search_vector tsvector GENERATED ALWAYS AS (
+        setweight(to_tsvector('simple', coalesce(ordinance_title_terms, '')), 'A') ||
+        setweight(to_tsvector('simple', coalesce(article_title_terms, '')), 'B') ||
+        setweight(to_tsvector('simple', coalesce(content_terms, '')), 'C')
+    ) STORED;
 
 CREATE TABLE IF NOT EXISTS {schema}.qa_examples (
     query_id text PRIMARY KEY,

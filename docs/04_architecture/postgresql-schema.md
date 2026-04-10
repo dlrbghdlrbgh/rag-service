@@ -32,6 +32,25 @@
 2. DB에는 raw 경로와 해시만 저장한다.
 3. 정규화된 조례 본문은 DB에 저장한다.
 4. 검색은 `chunks` 테이블의 `search_vector`를 기준으로 수행한다.
+5. `search_vector`는 raw 본문이 아니라 형태소 기반 term 컬럼으로 생성한다.
+
+## 검색 컬럼 구성
+
+- `ordinance_title_terms`
+  - 조례명에서 Lindera 기준 명사형 복합어를 추출한 검색용 텍스트
+- `article_title_terms`
+  - 조문 제목에서 추출한 검색용 텍스트
+- `content_terms`
+  - chunk 본문에서 추출한 검색용 텍스트
+- `search_vector`
+  - 위 3개 term 컬럼을 `to_tsvector('simple', ...)`로 결합한 generated column
+
+즉 현재 lexical 검색은 다음 순서로 동작한다.
+
+1. raw 조례 본문 적재
+2. Lindera 기반 term 컬럼 생성
+3. term 컬럼으로 `search_vector` 생성
+4. 질의도 같은 Lindera 기준으로 정규화
 
 ## 실행 환경
 

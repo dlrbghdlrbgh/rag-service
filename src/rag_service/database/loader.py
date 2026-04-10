@@ -1,5 +1,6 @@
 from datetime import datetime
 import json
+import os
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
@@ -7,12 +8,17 @@ from urllib.parse import parse_qs, urlparse
 from psycopg import Connection
 
 from rag_service.database.settings import PostgresSettings
+from rag_service.retrieval.query_normalization import LinderaKoNounQueryNormalizer
 
 
 class OrdinanceArticlesLoader:
     def __init__(self, settings: PostgresSettings) -> None:
         self.settings = settings
         self.schema = settings.schema_name
+        dictionary_path = os.environ.get("RAG_LINDERA_KO_DIC_PATH")
+        self.term_normalizer = LinderaKoNounQueryNormalizer(
+            dictionary_path=Path(dictionary_path) if dictionary_path else None,
+        )
 
     def load_source_records(self, connection: Connection, manifest_dir: Path) -> dict[str, int]:
         inserted = 0
@@ -157,8 +163,9 @@ class OrdinanceArticlesLoader:
                     f"""
                     INSERT INTO {self.schema}.chunks (
                         chunk_id, document_id, article_id, paragraph_id, chunk_type,
-                        ordinance_title, article_no, article_title, paragraph_no, content, metadata
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        ordinance_title, article_no, article_title, paragraph_no, content, metadata,
+                        ordinance_title_terms, article_title_terms, content_terms
+                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     ON CONFLICT (chunk_id) DO UPDATE SET
                         article_id = EXCLUDED.article_id,
                         paragraph_id = EXCLUDED.paragraph_id,
@@ -168,7 +175,10 @@ class OrdinanceArticlesLoader:
                         article_title = EXCLUDED.article_title,
                         paragraph_no = EXCLUDED.paragraph_no,
                         content = EXCLUDED.content,
-                        metadata = EXCLUDED.metadata
+                        metadata = EXCLUDED.metadata,
+                        ordinance_title_terms = EXCLUDED.ordinance_title_terms,
+                        article_title_terms = EXCLUDED.article_title_terms,
+                        content_terms = EXCLUDED.content_terms
                     """,
                     (
                         chunk["chunk_id"],
@@ -182,10 +192,45 @@ class OrdinanceArticlesLoader:
                         paragraph_no,
                         chunk["content"],
                         json.dumps(chunk.get("metadata", {}), ensure_ascii=False),
+                        self.term_normalizer.normalize_document_text(chunk["ordinance_title"]),
+                        self.term_normalizer.normalize_document_text(chunk.get("article_title") or ""),
+                        self.term_normalizer.normalize_document_text(chunk["content"]),
                     ),
                 )
             chunks += 1
         return {"chunks": chunks}
+
+    def refresh_chunk_search_terms(self, connection: Connection) -> dict[str, int]:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                f"""
+                SELECT chunk_id, ordinance_title, article_title, content
+                FROM {self.schema}.chunks
+                ORDER BY chunk_id
+                """
+            )
+            rows = list(cursor.fetchall())
+
+        refreshed = 0
+        for row in rows:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    f"""
+                    UPDATE {self.schema}.chunks
+                    SET ordinance_title_terms = %s,
+                        article_title_terms = %s,
+                        content_terms = %s
+                    WHERE chunk_id = %s
+                    """,
+                    (
+                        self.term_normalizer.normalize_document_text(row["ordinance_title"]),
+                        self.term_normalizer.normalize_document_text(row.get("article_title") or ""),
+                        self.term_normalizer.normalize_document_text(row["content"]),
+                        row["chunk_id"],
+                    ),
+                )
+            refreshed += 1
+        return {"chunk_terms_refreshed": refreshed}
 
     def load_qa_examples(self, connection: Connection, qa_path: Path | None) -> dict[str, int]:
         if qa_path is None or not qa_path.exists():
