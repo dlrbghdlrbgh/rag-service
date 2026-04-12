@@ -14,6 +14,58 @@
 - `articles`
   - 조항 단위 본문, `tsvector` 검색 컬럼, 임베딩 저장 컬럼
 
+## 컬럼 설명
+
+### `source_records`
+
+| 컬럼 | 설명 |
+| --- | --- |
+| `source_record_id` | 원천 수집 레코드 식별자 |
+| `kind` | 원천 레코드 유형: `listing` 또는 `detail` |
+| `source_url` | 원천 데이터를 수집한 URL |
+| `local_path` | 원천 파일의 로컬 저장 경로 |
+| `sha256` | 원천 파일 내용의 SHA-256 해시 |
+| `fetched_at` | 원천 데이터를 수집한 시각 |
+| `metadata` | 원천 수집 단계의 추가 메타데이터 |
+
+### `documents`
+
+| 컬럼 | 설명 |
+| --- | --- |
+| `document_id` | 조례 문서 식별자 |
+| `ordinance_title` | 조례명 |
+| `source_uri` | 조례 상세 원문 URI |
+| `detail_source_record_id` | 상세 원문 `source_records` 참조 ID |
+| `effective_date` | 조례 시행일 |
+| `department` | 담당 부서명 |
+| `phone` | 담당 부서 연락처 |
+| `enactment_line` | 제정·개정 이력 원문 문자열 |
+| `metadata` | 조례 문서 추가 메타데이터 |
+| `created_at` | DB 레코드 생성 시각 |
+| `updated_at` | DB 레코드 최종 갱신 시각 |
+
+### `articles`
+
+| 컬럼 | 설명 |
+| --- | --- |
+| `article_id` | 조항 식별자: `document_id`와 `article_no`를 결합한 값 |
+| `document_id` | 소속 조례 문서 식별자 |
+| `article_no` | 조 번호 |
+| `article_title` | 조 제목 |
+| `article_order` | 문서 안에서의 조항 순서 |
+| `content` | 조항 본문 텍스트 |
+| `is_supplementary` | 부칙 조항 여부 |
+| `metadata` | 조항 추가 메타데이터 |
+| `embedding` | 조항 단위 dense 검색용 임베딩 벡터 |
+| `embedding_model` | 임베딩 생성에 사용한 모델명 |
+| `embedded_at` | 임베딩 생성 시각 |
+| `created_at` | DB 레코드 생성 시각 |
+| `updated_at` | DB 레코드 최종 갱신 시각 |
+| `ordinance_title_terms` | 조례명에서 추출한 검색용 term 텍스트 |
+| `article_title_terms` | 조 제목에서 추출한 검색용 term 텍스트 |
+| `content_terms` | 조항 본문에서 추출한 검색용 term 텍스트 |
+| `search_vector` | term 컬럼을 결합한 PostgreSQL `tsvector` 검색 컬럼 |
+
 ## 적재 원칙
 
 1. raw HTML 본문은 파일시스템에 유지한다.

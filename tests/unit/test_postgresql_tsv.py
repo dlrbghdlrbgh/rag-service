@@ -13,6 +13,10 @@ class PostgresSchemaTest(unittest.TestCase):
         self.assertIn("CREATE TABLE IF NOT EXISTS ordinance_articles.documents", ddl)
         self.assertIn("CREATE TABLE IF NOT EXISTS ordinance_articles.articles", ddl)
         self.assertIn("embedding vector", ddl)
+        self.assertIn(
+            "COMMENT ON COLUMN ordinance_articles.articles.search_vector IS",
+            ddl,
+        )
         self.assertNotIn("CREATE TABLE IF NOT EXISTS ordinance_articles.paragraphs", ddl)
         self.assertNotIn("CREATE TABLE IF NOT EXISTS ordinance_articles.chunks", ddl)
 
