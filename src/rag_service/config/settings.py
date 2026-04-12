@@ -4,7 +4,7 @@ from pathlib import Path
 
 @dataclass(slots=True)
 class PostgresSearchSettings:
-    table_name: str = "ordinance_chunks"
+    table_name: str = "articles"
     vector_column: str = "search_vector"
     content_column: str = "content"
     query_parser: str = "plainto_tsquery"

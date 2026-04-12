@@ -19,7 +19,7 @@
 {
   "query_id": "qa-chuncheon-v1-001",
   "question": "양육비 이행확보 지원사업에는 어떤 내용이 포함되는가?",
-  "relevant_chunk_ids": ["42110106208056::제5조::main"],
+  "relevant_article_ids": ["42110106208056::제5조"],
   "reference_answer": "양육비 이행확보 관련 상담, 정보제공, 관계기관 연계 및 안내 등이 포함된다."
 }
 ```
@@ -31,10 +31,10 @@
   - 권장 형식: `qa-chuncheon-v1-001`
 - `question`
   - 실제 사용자가 할 법한 자연어 질문으로 작성한다.
-- `relevant_chunk_ids`
-  - 정답으로 인정할 chunk ID 목록이다.
-  - 하나 이상의 chunk를 허용한다.
-  - `data/processed/chunks/chuncheon_ordinance_chunks.jsonl` 또는 DB `ordinance_articles.chunks`에 실제 존재해야 한다.
+- `relevant_article_ids`
+  - 정답으로 인정할 article ID 목록이다.
+  - 하나 이상의 article을 허용한다.
+  - DB `ordinance_articles.articles`에 실제 존재해야 한다.
 - `reference_answer`
   - 정답 요약 문장이다.
   - 검색 평가에는 직접 사용하지 않지만, 사람이 검토할 때 기준 답변으로 사용한다.
@@ -44,7 +44,7 @@
 - 질문은 조례명만 묻는 질문보다 실제 정보 요구형 질문을 우선한다.
 - 질문은 조문 본문을 그대로 복붙하지 않고 의미를 유지한 자연어로 바꾼다.
 - 하나의 질문은 가능한 한 하나의 핵심 정보에 대응하게 작성한다.
-- 정답 chunk가 여러 개인 경우 `relevant_chunk_ids`에 모두 기록한다.
+- 정답 article이 여러 개인 경우 `relevant_article_ids`에 모두 기록한다.
 - 부칙 개정 이력만 묻는 질문은 초반 QA 셋에서는 최소화한다.
 - 검색 실패 분석이 필요할 때는 비슷한 표현, 축약 표현, 법률 용어 변형 질문을 추가한다.
 
@@ -61,7 +61,7 @@
 ## 검증 규칙
 
 - `query_id` 중복이 없어야 한다.
-- `relevant_chunk_ids`에 존재하지 않는 chunk ID가 없어야 한다.
+- `relevant_article_ids`에 존재하지 않는 article ID가 없어야 한다.
 - 동일 질문 중복을 피한다.
 - 질문 수와 정답 수를 `docs/00_overview/current-status.md`에 반영한다.
 
@@ -73,5 +73,5 @@
   - 절차형
   - 지원형
   - 기관/책무형
-- 다중 정답 chunk 허용 사례 확대
+- 다중 정답 article 허용 사례 확대
 - 검색 실패 사례를 반영한 hard query 셋 분리

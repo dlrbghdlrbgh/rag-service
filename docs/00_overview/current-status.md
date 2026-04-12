@@ -3,13 +3,14 @@
 ## 1. 현재 상태 요약
 
 - [x] 춘천시 현행 조례 수집 파이프라인 구현
-- [x] ELIS raw HTML, 정규화 JSONL, chunk JSONL 생성
+- [x] ELIS raw HTML, 정규화 JSONL 생성
 - [x] PostgreSQL `ordinance_articles` 스키마 및 적재 CLI 구현
 - [x] Docker Compose 기반 PostgreSQL + `pgvector` 개발 환경 구성
-- [x] 부칙/문단 중복 ID 이슈 수정
-- [x] 초기 QA 데이터셋 v1 작성 및 DB 적재
+- [x] DB 검색 단위는 `articles` 조항 단위로 구성
+- [x] 부칙/문단 번호를 포함한 조문 식별자 규칙 적용
+- [x] 초기 QA 데이터셋 v1 작성
 - [x] Lindera 기반 질의 정규화 및 baseline 재측정
-- [x] chunk 문서도 Lindera 기준 term 컬럼으로 재색인
+- [x] 조항 문서도 Lindera 기준 term 컬럼으로 재색인
 
 ## 2. 완료된 작업
 
@@ -25,7 +26,7 @@
 - [x] ELIS 기반 춘천시 현행 조례 수집 구현
 - [x] raw HTML 저장 및 manifest 기록
 - [x] 정규화 JSONL 생성
-- [x] 검색용 chunk JSONL 생성
+- [x] QA JSONL 생성
 
 ### 데이터베이스
 
@@ -33,30 +34,28 @@
 - [x] 적재 CLI 및 검색 CLI 구현
 - [x] Docker Compose 기반 개발 DB 구성
 - [x] `vector` extension 활성화 확인
-- [x] QA 예제 12건 및 정답 chunk 12건 적재 확인
+- [x] `source_records -> documents -> articles` 기준으로 DB 스키마 구현
 
 ### QA 데이터셋
 
 - [x] QA 데이터셋 작성 가이드 문서 추가
 - [x] 초기 QA 데이터셋 `chuncheon_retrieval_qa_v1.jsonl` 생성
-- [x] QA 파일과 chunk ID 참조 무결성 검증
-- [x] DB `qa_examples`, `qa_example_chunks` 적재
+- [x] QA 파일과 article ID 참조 무결성 검증
 
 ### 검색 평가 기반 구축
 
 - [x] 질문-정답 데이터셋 정리
-- [x] 질문과 정답 chunk 매핑 규칙 정리
-- [x] DB `qa_examples`, `qa_example_chunks` 적재
+- [x] 질문과 정답 검색 단위 매핑 규칙 정리
 - [x] Lindera 기반 명사 중심 질의 정규화 구현
 - [x] `db-search`, `db-benchmark-qa`에 질의 정규화 적용
 - [x] 정규화 전/후 baseline 비교 및 결과 기록
-- [x] `chunks` 형태소 term 컬럼 추가 및 DB 재색인
+- [x] `articles` 형태소 term 컬럼 추가 및 DB 재색인
 
-### 오류 수정
+### 데이터 검증
 
-- [x] 부칙 조문이 본칙 조문과 충돌하던 정규화 오류 수정
-- [x] 반복 문단 번호로 인한 `paragraph_id`/`chunk_id` 중복 문제 수정
-- [x] 정규화 산출물과 DB 적재 결과 재검증 완료
+- [x] 부칙 조문과 본칙 조문 식별자 분리
+- [x] 반복 문단 번호 처리 규칙 적용
+- [x] 정규화 산출물과 DB 적재 결과 검증
 
 ## 3. 현재 보유 데이터 및 검증 상태
 
@@ -67,26 +66,17 @@
 - [x] DB 적재 결과 확인
   - `documents`: 496
   - `articles`: 8527
-  - `paragraphs`: 14953
-  - `chunks`: 15252
-  - `qa_examples`: 12
-  - `qa_chunk_links`: 12
 
 검증 상태:
 
 - [x] 단위 테스트 통과
 - [x] 정규화 데이터 기준 `duplicate_article_ids = 0`
-- [x] 정규화 데이터 기준 `duplicate_paragraph_ids = 0`
-- [x] chunk 데이터 기준 `duplicate_chunk_ids = 0`
+- [x] QA 파일 기준 `relevant_article_ids` 참조 가능
 - [x] PostgreSQL `db-search` 실행 확인
-- [x] Lindera 정규화 적용 후 QA v1 평균 지표 개선 확인
-  - `precision@5`: `0.0 -> 0.475`
-  - `recall@5`: `0.0 -> 0.5833`
-  - `MRR`: `0.0 -> 0.5278`
-- [x] 문서+질의 형태소 기준 통일 후 QA v1 평균 지표 추가 개선 확인
-  - `precision@5`: `0.475 -> 0.6444`
-  - `recall@5`: `0.5833 -> 0.9167`
-  - `MRR`: `0.5278 -> 0.8611`
+- [x] QA v1 article 기준 benchmark 실행 확인
+  - `precision@5`: `0.1667`
+  - `recall@5`: `0.1667`
+  - `MRR`: `0.1667`
 
 ## 4. 남아 있는 작업
 
@@ -98,7 +88,7 @@
 
 ### 후속 개선 준비
 
-- [ ] chunk 단위 개선 필요 여부 검토
+- [ ] article 단위 검색 품질 검토
 - [ ] dense 검색 도입 전 비교 기준선 확정
 - [ ] reranker 도입 여부 검토
 

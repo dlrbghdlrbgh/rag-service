@@ -25,19 +25,18 @@
 }
 ```
 
-## 정제 청크
+## DB 검색 단위
 
-- 저장 위치: `data/processed/`
-- 권장 형식: JSONL
+- 저장 위치: PostgreSQL `ordinance_articles.articles`
+- 기준 식별자: `article_id`
 
 ```json
 {
-  "chunk_id": "ordinance-001::제1조::1",
+  "article_id": "ordinance-001::제1조",
   "document_id": "ordinance-001",
   "ordinance_title": "춘천시 예시 조례",
   "article_no": "제1조",
   "article_title": "목적",
-  "paragraph_no": "1",
   "content": "이 조례는 ...",
   "metadata": {
     "source_uri": "https://example.local/ordinance-001"
@@ -56,7 +55,7 @@
 {
   "query_id": "qa-chuncheon-v1-001",
   "question": "조례의 목적은 무엇인가?",
-  "relevant_chunk_ids": ["ordinance-001::제1조::1"],
+  "relevant_article_ids": ["ordinance-001::제1조"],
   "reference_answer": "조례의 목적은 ..."
 }
 ```

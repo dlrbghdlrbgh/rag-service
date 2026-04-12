@@ -14,9 +14,11 @@
 
 - 질문
 - 정규화 질문
-- 관련 청크 ID 목록
-- 실제 검색 결과 청크 ID 목록
+- 관련 검색 단위 ID 목록
+- 실제 검색 결과 ID 목록
 - 초기 질문셋: `data/qa/chuncheon_retrieval_qa_v1.jsonl`
+- 현재 DB benchmark 단위: `articles.article_id`
+- QA 데이터셋은 DB가 아니라 JSONL 파일에서 읽는다.
 
 ## 산출물
 

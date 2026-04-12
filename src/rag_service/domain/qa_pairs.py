@@ -5,14 +5,14 @@ from dataclasses import dataclass, field
 class QuestionAnswerExample:
     query_id: str
     question: str
-    relevant_chunk_ids: list[str]
+    relevant_article_ids: list[str]
     reference_answer: str | None = None
 
 
 @dataclass(slots=True)
 class RetrievalRecord:
     query_id: str
-    retrieved_chunk_ids: list[str] = field(default_factory=list)
+    retrieved_article_ids: list[str] = field(default_factory=list)
     raw_query: str | None = None
     normalized_query: str | None = None
     tokens: list[str] = field(default_factory=list)

@@ -16,7 +16,7 @@
 - 상세 HTML: `data/raw/sources/elis/chuncheon/html/`
 - manifest: `data/raw/sources/elis/chuncheon/manifest/`
 - 정규화 JSONL: `data/interim/normalized/elis/chuncheon/ordinances.jsonl`
-- chunk JSONL: `data/processed/chunks/chuncheon_ordinance_chunks.jsonl`
+- QA JSONL: `data/qa/chuncheon_retrieval_qa_v1.jsonl`
 
 ## manifest 필드
 
@@ -35,4 +35,6 @@
 2. 목록에서 `alrNo`, `histNo`를 추출한다.
 3. 각 조례 상세 HTML을 저장한다.
 4. 저장된 HTML에서 조례명, 메타데이터, 조문 구조를 추출한다.
-5. 정규화 JSONL과 chunk JSONL을 생성한다.
+5. 정규화 JSONL을 생성한다.
+6. PostgreSQL에는 정규화 JSONL을 조항 단위로 적재한다.
+7. QA 데이터셋은 별도 JSONL 파일로 작성하고 benchmark 시 파일에서 읽는다.

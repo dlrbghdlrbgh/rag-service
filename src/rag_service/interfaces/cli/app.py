@@ -5,9 +5,7 @@ from typing import Any
 
 from rag_service.database.settings import PostgresSettings
 from rag_service.domain.qa_pairs import QuestionAnswerExample, RetrievalRecord
-from rag_service.services.collection_service import CollectionService
 from rag_service.services.database_service import DatabaseService
-from rag_service.preprocessing.chunkers.ordinance_chunker import OrdinanceChunker
 from rag_service.retrieval.interfaces import SearchRequest
 from rag_service.retrieval.lexical.postgresql_tsv import PostgresTSVectorLexicalAdapter
 from rag_service.retrieval.query_normalization import build_query_normalizer_from_env
@@ -18,10 +16,6 @@ from rag_service.services.search_service import SearchService
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="RAG service CLI")
     subparsers = parser.add_subparsers(dest="command", required=True)
-
-    preprocess = subparsers.add_parser("preprocess", help="Transform ordinance JSON into chunk JSONL")
-    preprocess.add_argument("--input", required=True, type=Path, help="Path to ordinance JSON")
-    preprocess.add_argument("--output", required=True, type=Path, help="Path to output JSONL")
 
     collect_elis = subparsers.add_parser("collect-elis-chuncheon", help="Collect Chuncheon current ordinances from ELIS")
     collect_elis.add_argument(
@@ -50,19 +44,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Path to normalized JSONL output",
     )
 
-    build_chunks = subparsers.add_parser(
-        "build-chunks",
-        help="Build chunk JSONL from normalized ordinance JSONL",
-    )
-    build_chunks.add_argument("--input", required=True, type=Path, help="Path to normalized JSONL")
-    build_chunks.add_argument("--output", required=True, type=Path, help="Path to chunk JSONL")
-
     db_init = subparsers.add_parser("db-init", help="Create PostgreSQL ordinance_articles schema")
     db_init.add_argument("--schema", default="ordinance_articles", help="PostgreSQL schema name")
 
     db_refresh_terms = subparsers.add_parser(
-        "db-refresh-chunk-terms",
-        help="Refresh chunk lexical term columns using Lindera-based normalization",
+        "db-refresh-article-terms",
+        help="Refresh article lexical term columns using Lindera-based normalization",
     )
     db_refresh_terms.add_argument("--schema", default="ordinance_articles", help="PostgreSQL schema name")
 
@@ -80,15 +67,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="Path to normalized ordinance JSONL",
     )
-    db_load.add_argument(
-        "--chunks",
-        default=Path("data/processed/chunks/chuncheon_ordinance_chunks.jsonl"),
-        type=Path,
-        help="Path to chunk JSONL",
-    )
-    db_load.add_argument("--qa", type=Path, help="Optional QA JSONL path")
-
-    db_search = subparsers.add_parser("db-search", help="Run PostgreSQL text search against stored chunks")
+    db_search = subparsers.add_parser("db-search", help="Run PostgreSQL text search against stored articles")
     db_search.add_argument("query", help="Search query")
     db_search.add_argument("--schema", default="ordinance_articles", help="PostgreSQL schema name")
     db_search.add_argument("--limit", default=5, type=int)
@@ -129,7 +108,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     index_ddl = subparsers.add_parser("index-ddl", help="Print PostgreSQL lexical search DDL")
     index_ddl.add_argument("--schema", default="ordinance_articles")
-    index_ddl.add_argument("--table", default="chunks")
+    index_ddl.add_argument("--table", default="articles")
     index_ddl.add_argument("--config", default="simple")
 
     search_plan = subparsers.add_parser("search-plan", help="Print PostgreSQL lexical search SQL")
@@ -151,20 +130,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    if args.command == "preprocess":
-        return run_preprocess(args.input, args.output)
     if args.command == "collect-elis-chuncheon":
         return run_collect_elis_chuncheon(args.root, args.page_size, args.overwrite)
     if args.command == "normalize-elis-chuncheon":
         return run_normalize_elis_chuncheon(args.raw_root, args.output)
-    if args.command == "build-chunks":
-        return run_build_chunks(args.input, args.output)
     if args.command == "db-init":
         return run_db_init(args.schema)
-    if args.command == "db-refresh-chunk-terms":
-        return run_db_refresh_chunk_terms(args.schema)
+    if args.command == "db-refresh-article-terms":
+        return run_db_refresh_article_terms(args.schema)
     if args.command == "db-load-elis-chuncheon":
-        return run_db_load_elis_chuncheon(args.schema, args.manifest_dir, args.documents, args.chunks, args.qa)
+        return run_db_load_elis_chuncheon(args.schema, args.manifest_dir, args.documents)
     if args.command == "db-search":
         return run_db_search(args.query, args.schema, args.limit, args.parser, args.rank)
     if args.command == "db-benchmark-qa":
@@ -188,19 +163,9 @@ def main(argv: list[str] | None = None) -> int:
     return 2
 
 
-def run_preprocess(input_path: Path, output_path: Path) -> int:
-    payload = json.loads(input_path.read_text(encoding="utf-8"))
-    chunker = OrdinanceChunker()
-    chunks = chunker.chunk_document(payload)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    with output_path.open("w", encoding="utf-8") as stream:
-        for chunk in chunks:
-            stream.write(json.dumps(chunk.to_dict(), ensure_ascii=False) + "\n")
-    print(f"wrote {len(chunks)} chunks to {output_path}")
-    return 0
-
-
 def run_collect_elis_chuncheon(root_dir: Path, page_size: int, overwrite: bool) -> int:
+    from rag_service.services.collection_service import CollectionService
+
     service = CollectionService()
     summary = service.collect_elis_chuncheon(root_dir=root_dir, page_size=page_size, overwrite=overwrite)
     print(json.dumps(summary, ensure_ascii=False, indent=2))
@@ -208,15 +173,10 @@ def run_collect_elis_chuncheon(root_dir: Path, page_size: int, overwrite: bool) 
 
 
 def run_normalize_elis_chuncheon(raw_root: Path, output_path: Path) -> int:
+    from rag_service.services.collection_service import CollectionService
+
     service = CollectionService()
     summary = service.normalize_elis_chuncheon(raw_root=raw_root, output_path=output_path)
-    print(json.dumps(summary, ensure_ascii=False, indent=2))
-    return 0
-
-
-def run_build_chunks(input_path: Path, output_path: Path) -> int:
-    service = CollectionService()
-    summary = service.build_chunks_from_documents(input_path=input_path, output_path=output_path)
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0
 
@@ -229,10 +189,10 @@ def run_db_init(schema_name: str) -> int:
     return 0
 
 
-def run_db_refresh_chunk_terms(schema_name: str) -> int:
+def run_db_refresh_article_terms(schema_name: str) -> int:
     settings = PostgresSettings.from_env(schema_name=schema_name)
     service = DatabaseService(settings)
-    summary = service.refresh_chunk_search_terms()
+    summary = service.refresh_article_search_terms()
     summary["schema"] = schema_name
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0
@@ -242,16 +202,12 @@ def run_db_load_elis_chuncheon(
     schema_name: str,
     manifest_dir: Path,
     documents_path: Path,
-    chunks_path: Path,
-    qa_path: Path | None,
 ) -> int:
     settings = PostgresSettings.from_env(schema_name=schema_name)
     service = DatabaseService(settings)
     summary = service.load_elis_chuncheon(
         manifest_dir=manifest_dir,
         documents_path=documents_path,
-        chunks_path=chunks_path,
-        qa_path=qa_path,
     )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0
@@ -340,7 +296,7 @@ def run_db_benchmark_qa(
             rows = database_service.execute_search_plan(plan)
             retrieval_record = RetrievalRecord(
                 query_id=example.query_id,
-                retrieved_chunk_ids=[row["chunk_id"] for row in rows],
+                retrieved_article_ids=[row["article_id"] for row in rows],
                 raw_query=normalized.raw_query,
                 normalized_query=normalized.normalized_query,
                 tokens=normalized.tokens,
@@ -355,7 +311,7 @@ def run_db_benchmark_qa(
                         "normalized_query": retrieval_record.normalized_query,
                         "tokens": retrieval_record.tokens,
                         "normalizer_name": retrieval_record.normalizer_name,
-                        "retrieved_chunk_ids": retrieval_record.retrieved_chunk_ids,
+                        "retrieved_article_ids": retrieval_record.retrieved_article_ids,
                     },
                     ensure_ascii=False,
                 )
@@ -373,8 +329,8 @@ def run_db_benchmark_qa(
         detail["normalized_query"] = record.normalized_query if record else None
         detail["normalized_tokens"] = record.tokens if record else []
         detail["normalizer_name"] = record.normalizer_name if record else None
-        detail["retrieved_chunk_ids"] = record.retrieved_chunk_ids if record else []
-        detail["relevant_chunk_ids"] = example.relevant_chunk_ids if example else []
+        detail["retrieved_article_ids"] = record.retrieved_article_ids if record else []
+        detail["relevant_article_ids"] = example.relevant_article_ids if example else []
     report["config"] = {
         "engine": "postgresql-tsvector",
         "schema_name": schema_name,
@@ -385,6 +341,7 @@ def run_db_benchmark_qa(
         "examples_path": str(examples_path),
         "retrieval_output": str(retrieval_output),
         "query_normalizer": retrieval_records[0].normalizer_name if retrieval_records else None,
+        "evaluation_unit": "article",
     }
     report_output.parent.mkdir(parents=True, exist_ok=True)
     report_output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")

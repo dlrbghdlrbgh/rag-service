@@ -55,7 +55,6 @@ class OrdinanceArticlesLoader:
     def load_documents(self, connection: Connection, documents_path: Path) -> dict[str, int]:
         documents = 0
         articles = 0
-        paragraphs = 0
 
         for document in self._read_jsonl(documents_path):
             document_id = document["document_id"]
@@ -97,116 +96,72 @@ class OrdinanceArticlesLoader:
                 )
                 for article_order, article in enumerate(document.get("articles", []), start=1):
                     article_id = f"{document_id}::{article['article_no']}"
+                    article_title = article.get("article_title", "")
+                    content = self._build_article_content(article)
+                    metadata = article.get("metadata", {})
                     cursor.execute(
                         f"""
-                        INSERT INTO {self.schema}.articles (
-                            article_id, document_id, article_no, article_title, article_order,
-                            is_supplementary, metadata
-                        ) VALUES (%s, %s, %s, %s, %s, %s, %s)
+                        INSERT INTO {self.schema}.articles AS target (
+                            article_id, document_id, article_no, article_title, article_order, content,
+                            is_supplementary, metadata, ordinance_title_terms, article_title_terms, content_terms
+                        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                         ON CONFLICT (article_id) DO UPDATE SET
                             article_title = EXCLUDED.article_title,
                             article_order = EXCLUDED.article_order,
+                            content = EXCLUDED.content,
                             is_supplementary = EXCLUDED.is_supplementary,
-                            metadata = EXCLUDED.metadata
+                            metadata = EXCLUDED.metadata,
+                            ordinance_title_terms = EXCLUDED.ordinance_title_terms,
+                            article_title_terms = EXCLUDED.article_title_terms,
+                            content_terms = EXCLUDED.content_terms,
+                            embedding = CASE
+                                WHEN target.content IS DISTINCT FROM EXCLUDED.content THEN NULL
+                                ELSE target.embedding
+                            END,
+                            embedding_model = CASE
+                                WHEN target.content IS DISTINCT FROM EXCLUDED.content THEN NULL
+                                ELSE target.embedding_model
+                            END,
+                            embedded_at = CASE
+                                WHEN target.content IS DISTINCT FROM EXCLUDED.content THEN NULL
+                                ELSE target.embedded_at
+                            END,
+                            updated_at = now()
                         """,
                         (
                             article_id,
                             document_id,
                             article["article_no"],
-                            article.get("article_title", ""),
+                            article_title,
                             article_order,
+                            content,
                             article["article_no"].startswith("부칙"),
-                            json.dumps(article.get("metadata", {}), ensure_ascii=False),
+                            json.dumps(metadata, ensure_ascii=False),
+                            self.term_normalizer.normalize_document_text(document["ordinance_title"]),
+                            self.term_normalizer.normalize_document_text(article_title),
+                            self.term_normalizer.normalize_document_text(content),
                         ),
                     )
                     articles += 1
-
-                    for paragraph_order, paragraph in enumerate(article.get("paragraphs", []), start=1):
-                        paragraph_id = f"{article_id}::{paragraph['paragraph_no']}"
-                        cursor.execute(
-                            f"""
-                            INSERT INTO {self.schema}.paragraphs (
-                                paragraph_id, article_id, document_id, paragraph_no, paragraph_order, content, metadata
-                            ) VALUES (%s, %s, %s, %s, %s, %s, %s)
-                            ON CONFLICT (paragraph_id) DO UPDATE SET
-                                paragraph_order = EXCLUDED.paragraph_order,
-                                content = EXCLUDED.content,
-                                metadata = EXCLUDED.metadata
-                            """,
-                            (
-                                paragraph_id,
-                                article_id,
-                                document_id,
-                                paragraph["paragraph_no"],
-                                paragraph_order,
-                                paragraph["text"],
-                                json.dumps(paragraph.get("metadata", {}), ensure_ascii=False),
-                            ),
-                        )
-                        paragraphs += 1
             documents += 1
         return {
             "documents": documents,
             "articles": articles,
-            "paragraphs": paragraphs,
         }
 
-    def load_chunks(self, connection: Connection, chunks_path: Path) -> dict[str, int]:
-        chunks = 0
-        for chunk in self._read_jsonl(chunks_path):
-            article_id = f"{chunk['document_id']}::{chunk['article_no']}" if chunk.get("article_no") else None
-            paragraph_no = chunk.get("paragraph_no")
-            paragraph_id = f"{article_id}::{paragraph_no}" if article_id and paragraph_no else None
-            chunk_type = self._infer_chunk_type(article_no=chunk.get("article_no"), paragraph_no=paragraph_no)
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    f"""
-                    INSERT INTO {self.schema}.chunks (
-                        chunk_id, document_id, article_id, paragraph_id, chunk_type,
-                        ordinance_title, article_no, article_title, paragraph_no, content, metadata,
-                        ordinance_title_terms, article_title_terms, content_terms
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                    ON CONFLICT (chunk_id) DO UPDATE SET
-                        article_id = EXCLUDED.article_id,
-                        paragraph_id = EXCLUDED.paragraph_id,
-                        chunk_type = EXCLUDED.chunk_type,
-                        ordinance_title = EXCLUDED.ordinance_title,
-                        article_no = EXCLUDED.article_no,
-                        article_title = EXCLUDED.article_title,
-                        paragraph_no = EXCLUDED.paragraph_no,
-                        content = EXCLUDED.content,
-                        metadata = EXCLUDED.metadata,
-                        ordinance_title_terms = EXCLUDED.ordinance_title_terms,
-                        article_title_terms = EXCLUDED.article_title_terms,
-                        content_terms = EXCLUDED.content_terms
-                    """,
-                    (
-                        chunk["chunk_id"],
-                        chunk["document_id"],
-                        article_id,
-                        paragraph_id,
-                        chunk_type,
-                        chunk["ordinance_title"],
-                        chunk.get("article_no"),
-                        chunk.get("article_title"),
-                        paragraph_no,
-                        chunk["content"],
-                        json.dumps(chunk.get("metadata", {}), ensure_ascii=False),
-                        self.term_normalizer.normalize_document_text(chunk["ordinance_title"]),
-                        self.term_normalizer.normalize_document_text(chunk.get("article_title") or ""),
-                        self.term_normalizer.normalize_document_text(chunk["content"]),
-                    ),
-                )
-            chunks += 1
-        return {"chunks": chunks}
-
-    def refresh_chunk_search_terms(self, connection: Connection) -> dict[str, int]:
+    def refresh_article_search_terms(self, connection: Connection) -> dict[str, int]:
         with connection.cursor() as cursor:
             cursor.execute(
                 f"""
-                SELECT chunk_id, ordinance_title, article_title, content
-                FROM {self.schema}.chunks
-                ORDER BY chunk_id
+                SELECT
+                    articles.article_id,
+                    documents.ordinance_title,
+                    articles.article_title,
+                    articles.content
+                FROM {self.schema}.articles
+                JOIN {self.schema}.documents
+                    ON documents.document_id = articles.document_id
+                ORDER BY articles.article_id
                 """
             )
             rows = list(cursor.fetchall())
@@ -216,58 +171,31 @@ class OrdinanceArticlesLoader:
             with connection.cursor() as cursor:
                 cursor.execute(
                     f"""
-                    UPDATE {self.schema}.chunks
+                    UPDATE {self.schema}.articles
                     SET ordinance_title_terms = %s,
                         article_title_terms = %s,
                         content_terms = %s
-                    WHERE chunk_id = %s
+                    WHERE article_id = %s
                     """,
                     (
                         self.term_normalizer.normalize_document_text(row["ordinance_title"]),
                         self.term_normalizer.normalize_document_text(row.get("article_title") or ""),
                         self.term_normalizer.normalize_document_text(row["content"]),
-                        row["chunk_id"],
+                        row["article_id"],
                     ),
                 )
             refreshed += 1
-        return {"chunk_terms_refreshed": refreshed}
+        return {"article_terms_refreshed": refreshed}
 
-    def load_qa_examples(self, connection: Connection, qa_path: Path | None) -> dict[str, int]:
-        if qa_path is None or not qa_path.exists():
-            return {"qa_examples": 0, "qa_chunk_links": 0}
-
-        examples = 0
-        links = 0
-        for row in self._read_jsonl(qa_path):
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    f"""
-                    INSERT INTO {self.schema}.qa_examples (query_id, question, reference_answer, metadata)
-                    VALUES (%s, %s, %s, %s)
-                    ON CONFLICT (query_id) DO UPDATE SET
-                        question = EXCLUDED.question,
-                        reference_answer = EXCLUDED.reference_answer,
-                        metadata = EXCLUDED.metadata
-                    """,
-                    (
-                        row["query_id"],
-                        row["question"],
-                        row.get("reference_answer"),
-                        json.dumps(row.get("metadata", {}), ensure_ascii=False),
-                    ),
-                )
-                for chunk_id in row.get("relevant_chunk_ids", []):
-                    cursor.execute(
-                        f"""
-                        INSERT INTO {self.schema}.qa_example_chunks (query_id, chunk_id)
-                        VALUES (%s, %s)
-                        ON CONFLICT (query_id, chunk_id) DO NOTHING
-                        """,
-                        (row["query_id"], chunk_id),
-                    )
-                    links += 1
-            examples += 1
-        return {"qa_examples": examples, "qa_chunk_links": links}
+    def _build_article_content(self, article: dict[str, Any]) -> str:
+        paragraph_texts = [
+            paragraph["text"].strip()
+            for paragraph in article.get("paragraphs", [])
+            if paragraph.get("text", "").strip()
+        ]
+        if paragraph_texts:
+            return "\n".join(paragraph_texts)
+        return article.get("article_title", "")
 
     def _read_jsonl(self, path: Path) -> list[dict[str, Any]]:
         rows: list[dict[str, Any]] = []
@@ -288,10 +216,3 @@ class OrdinanceArticlesLoader:
         if not source_uri:
             return None
         return parse_qs(urlparse(source_uri).query).get("histNo", [None])[0]
-
-    def _infer_chunk_type(self, article_no: str | None, paragraph_no: str | None) -> str:
-        if article_no and article_no.startswith("부칙"):
-            return "supplementary"
-        if paragraph_no is None:
-            return "article"
-        return "paragraph"

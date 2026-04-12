@@ -18,13 +18,13 @@ class BenchmarkRunner:
 
         for example in examples:
             retrieval = records_by_query.get(example.query_id, RetrievalRecord(query_id=example.query_id))
-            relevant = set(example.relevant_chunk_ids)
+            relevant = set(example.relevant_article_ids)
             evaluations.append(
                 QueryEvaluation(
                     query_id=example.query_id,
-                    precision_at_k=precision_at_k(retrieval.retrieved_chunk_ids, relevant, self.k),
-                    recall_at_k=recall_at_k(retrieval.retrieved_chunk_ids, relevant, self.k),
-                    reciprocal_rank=reciprocal_rank(retrieval.retrieved_chunk_ids, relevant),
+                    precision_at_k=precision_at_k(retrieval.retrieved_article_ids, relevant, self.k),
+                    recall_at_k=recall_at_k(retrieval.retrieved_article_ids, relevant, self.k),
+                    reciprocal_rank=reciprocal_rank(retrieval.retrieved_article_ids, relevant),
                 )
             )
 

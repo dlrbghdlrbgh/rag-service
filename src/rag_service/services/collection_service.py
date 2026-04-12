@@ -4,7 +4,6 @@ from pathlib import Path
 from rag_service.domain.documents import OrdinanceDocument
 from rag_service.ingestion.sources.elis.collector import ChuncheonElisCollector
 from rag_service.ingestion.sources.elis.parser import ElisParser
-from rag_service.preprocessing.chunkers.ordinance_chunker import OrdinanceChunker
 
 
 class CollectionService:
@@ -28,27 +27,6 @@ class CollectionService:
                 stream.write(json.dumps(document.to_dict(), ensure_ascii=False) + "\n")
 
         return {"documents": len(documents)}
-
-    def build_chunks_from_documents(self, input_path: Path, output_path: Path) -> dict[str, int]:
-        chunker = OrdinanceChunker()
-        document_count = 0
-        chunk_count = 0
-
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        with input_path.open("r", encoding="utf-8") as source, output_path.open("w", encoding="utf-8") as sink:
-            for line in source:
-                line = line.strip()
-                if not line:
-                    continue
-                payload = json.loads(line)
-                document = OrdinanceDocument.from_dict(payload)
-                chunks = chunker.chunk(document)
-                document_count += 1
-                chunk_count += len(chunks)
-                for chunk in chunks:
-                    sink.write(json.dumps(chunk.to_dict(), ensure_ascii=False) + "\n")
-
-        return {"documents": document_count, "chunks": chunk_count}
 
     def _build_source_url_from_path(self, path: Path) -> str:
         stem = path.stem

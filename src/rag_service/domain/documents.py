@@ -57,27 +57,3 @@ class OrdinanceDocument:
             ],
             "metadata": self.metadata,
         }
-
-
-@dataclass(slots=True)
-class OrdinanceChunk:
-    chunk_id: str
-    document_id: str
-    ordinance_title: str
-    article_no: str
-    article_title: str
-    paragraph_no: str | None
-    content: str
-    metadata: dict[str, Any] = field(default_factory=dict)
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "chunk_id": self.chunk_id,
-            "document_id": self.document_id,
-            "ordinance_title": self.ordinance_title,
-            "article_no": self.article_no,
-            "article_title": self.article_title,
-            "paragraph_no": self.paragraph_no,
-            "content": self.content,
-            "metadata": self.metadata,
-        }

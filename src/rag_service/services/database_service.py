@@ -23,15 +23,11 @@ class DatabaseService:
         self,
         manifest_dir: Path,
         documents_path: Path,
-        chunks_path: Path,
-        qa_path: Path | None = None,
     ) -> dict[str, int]:
         with self.client.connect() as connection:
             summary = {}
             summary.update(self.loader.load_source_records(connection, manifest_dir))
             summary.update(self.loader.load_documents(connection, documents_path))
-            summary.update(self.loader.load_chunks(connection, chunks_path))
-            summary.update(self.loader.load_qa_examples(connection, qa_path))
             connection.commit()
         return summary
 
@@ -40,8 +36,8 @@ class DatabaseService:
             cursor.execute(plan.sql, plan.params)
             return list(cursor.fetchall())
 
-    def refresh_chunk_search_terms(self) -> dict[str, int]:
+    def refresh_article_search_terms(self) -> dict[str, int]:
         with self.client.connect() as connection:
-            summary = self.loader.refresh_chunk_search_terms(connection)
+            summary = self.loader.refresh_article_search_terms(connection)
             connection.commit()
         return summary

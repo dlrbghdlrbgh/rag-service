@@ -11,17 +11,22 @@ class PostgresSchemaTest(unittest.TestCase):
         ddl = build_schema_ddl(PostgresSettings(dsn="postgresql://example", schema_name="ordinance_articles"))
         self.assertIn("CREATE SCHEMA IF NOT EXISTS ordinance_articles", ddl)
         self.assertIn("CREATE TABLE IF NOT EXISTS ordinance_articles.documents", ddl)
-        self.assertIn("CREATE TABLE IF NOT EXISTS ordinance_articles.chunks", ddl)
+        self.assertIn("CREATE TABLE IF NOT EXISTS ordinance_articles.articles", ddl)
+        self.assertIn("embedding vector", ddl)
+        self.assertNotIn("CREATE TABLE IF NOT EXISTS ordinance_articles.paragraphs", ddl)
+        self.assertNotIn("CREATE TABLE IF NOT EXISTS ordinance_articles.chunks", ddl)
 
     def test_search_adapter_uses_schema_qualified_table(self) -> None:
-        adapter = PostgresTSVectorLexicalAdapter(schema_name="ordinance_articles", table_name="chunks")
+        adapter = PostgresTSVectorLexicalAdapter(schema_name="ordinance_articles")
         plan = adapter.build_plan(SearchRequest(query="춘천시 조례", limit=3))
-        self.assertIn("FROM ordinance_articles.chunks", plan.sql)
+        self.assertIn("SELECT articles.article_id", plan.sql)
+        self.assertIn("FROM ordinance_articles.articles", plan.sql)
+        self.assertIn("JOIN ordinance_articles.documents", plan.sql)
         self.assertEqual(plan.metadata["schema_name"], "ordinance_articles")
 
-    def test_search_adapter_defaults_to_chunks_table(self) -> None:
+    def test_search_adapter_defaults_to_articles_table(self) -> None:
         adapter = PostgresTSVectorLexicalAdapter()
-        self.assertEqual(adapter.table_name, "chunks")
+        self.assertEqual(adapter.table_name, "articles")
 
 
 if __name__ == "__main__":
