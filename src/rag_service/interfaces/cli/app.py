@@ -7,7 +7,11 @@ from rag_service.database.settings import PostgresSettings
 from rag_service.domain.qa_pairs import QuestionAnswerExample, RetrievalRecord
 from rag_service.services.database_service import DatabaseService
 from rag_service.retrieval.interfaces import SearchRequest
-from rag_service.retrieval.lexical.postgresql_tsv import PostgresTSVectorLexicalAdapter
+from rag_service.retrieval.lexical.postgresql_tsv import (
+    DEFAULT_QUERY_PARSER,
+    DEFAULT_RANK_FUNCTION,
+    PostgresTSVectorLexicalAdapter,
+)
 from rag_service.retrieval.query_normalization import build_query_normalizer_from_env
 from rag_service.services.experiment_service import ExperimentService
 from rag_service.services.search_service import SearchService
@@ -71,8 +75,6 @@ def build_parser() -> argparse.ArgumentParser:
     db_search.add_argument("query", help="Search query")
     db_search.add_argument("--schema", default="ordinance_articles", help="PostgreSQL schema name")
     db_search.add_argument("--limit", default=5, type=int)
-    db_search.add_argument("--parser", default="plainto_tsquery", choices=("plainto_tsquery", "websearch_to_tsquery"))
-    db_search.add_argument("--rank", default="ts_rank_cd", choices=("ts_rank", "ts_rank_cd"))
 
     db_benchmark = subparsers.add_parser(
         "db-benchmark-qa",
@@ -99,12 +101,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     db_benchmark.add_argument("--limit", default=5, type=int, help="Top-k retrieval limit")
     db_benchmark.add_argument("--k", default=5, type=int, help="Evaluation k")
-    db_benchmark.add_argument(
-        "--parser",
-        default="plainto_tsquery",
-        choices=("plainto_tsquery", "websearch_to_tsquery"),
-    )
-    db_benchmark.add_argument("--rank", default="ts_rank_cd", choices=("ts_rank", "ts_rank_cd"))
 
     index_ddl = subparsers.add_parser("index-ddl", help="Print PostgreSQL lexical search DDL")
     index_ddl.add_argument("--schema", default="ordinance_articles")
@@ -114,8 +110,6 @@ def build_parser() -> argparse.ArgumentParser:
     search_plan = subparsers.add_parser("search-plan", help="Print PostgreSQL lexical search SQL")
     search_plan.add_argument("query", help="Search query")
     search_plan.add_argument("--limit", default=5, type=int)
-    search_plan.add_argument("--parser", default="plainto_tsquery", choices=("plainto_tsquery", "websearch_to_tsquery"))
-    search_plan.add_argument("--rank", default="ts_rank_cd", choices=("ts_rank", "ts_rank_cd"))
 
     evaluate = subparsers.add_parser("evaluate", help="Evaluate retrieval results from JSONL files")
     evaluate.add_argument("--examples", required=True, type=Path, help="Path to QA example JSONL")
@@ -141,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "db-load-elis-chuncheon":
         return run_db_load_elis_chuncheon(args.schema, args.manifest_dir, args.documents)
     if args.command == "db-search":
-        return run_db_search(args.query, args.schema, args.limit, args.parser, args.rank)
+        return run_db_search(args.query, args.schema, args.limit)
     if args.command == "db-benchmark-qa":
         return run_db_benchmark_qa(
             schema_name=args.schema,
@@ -150,13 +144,11 @@ def main(argv: list[str] | None = None) -> int:
             retrieval_output=args.retrieval_output,
             limit=args.limit,
             k=args.k,
-            parser_name=args.parser,
-            rank_function=args.rank,
         )
     if args.command == "index-ddl":
         return run_index_ddl(args.schema, args.table, args.config)
     if args.command == "search-plan":
-        return run_search_plan(args.query, args.limit, args.parser, args.rank)
+        return run_search_plan(args.query, args.limit)
     if args.command == "evaluate":
         return run_evaluate(args.examples, args.retrieval, args.output, args.k)
     parser.error(f"Unsupported command: {args.command}")
@@ -213,7 +205,13 @@ def run_db_load_elis_chuncheon(
     return 0
 
 
-def run_db_search(query: str, schema_name: str, limit: int, parser_name: str, rank_function: str) -> int:
+def run_db_search(
+    query: str,
+    schema_name: str,
+    limit: int,
+    parser_name: str = DEFAULT_QUERY_PARSER,
+    rank_function: str = DEFAULT_RANK_FUNCTION,
+) -> int:
     settings = PostgresSettings.from_env(schema_name=schema_name)
     service = DatabaseService(settings)
     normalizer = build_query_normalizer_from_env()
@@ -262,8 +260,8 @@ def run_db_benchmark_qa(
     retrieval_output: Path,
     limit: int,
     k: int,
-    parser_name: str,
-    rank_function: str,
+    parser_name: str = DEFAULT_QUERY_PARSER,
+    rank_function: str = DEFAULT_RANK_FUNCTION,
 ) -> int:
     settings = PostgresSettings.from_env(schema_name=schema_name)
     database_service = DatabaseService(settings)
@@ -368,7 +366,12 @@ def run_index_ddl(schema_name: str, table: str, config: str) -> int:
     return 0
 
 
-def run_search_plan(query: str, limit: int, parser_name: str, rank_function: str) -> int:
+def run_search_plan(
+    query: str,
+    limit: int,
+    parser_name: str = DEFAULT_QUERY_PARSER,
+    rank_function: str = DEFAULT_RANK_FUNCTION,
+) -> int:
     normalizer = build_query_normalizer_from_env()
     normalized = normalizer.normalize(query)
     adapter = PostgresTSVectorLexicalAdapter(

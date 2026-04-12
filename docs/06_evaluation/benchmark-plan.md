@@ -18,6 +18,8 @@
 - 실제 검색 결과 ID 목록
 - 초기 질문셋: `data/qa/chuncheon_retrieval_qa_v1.jsonl`
 - 현재 DB benchmark 단위: `articles.article_id`
+- 현재 DB 질의 파서: `plainto_tsquery`
+- 현재 DB 랭킹 함수: `ts_rank_cd`
 - QA 데이터셋은 DB가 아니라 JSONL 파일에서 읽는다.
 
 ## 산출물

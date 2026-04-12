@@ -3,8 +3,10 @@ from dataclasses import asdict, dataclass
 from rag_service.retrieval.interfaces import LexicalSearchAdapter, SearchPlan, SearchRequest
 
 
-ALLOWED_QUERY_PARSERS = {"plainto_tsquery", "websearch_to_tsquery"}
-ALLOWED_RANK_FUNCTIONS = {"ts_rank", "ts_rank_cd"}
+DEFAULT_QUERY_PARSER = "plainto_tsquery"
+DEFAULT_RANK_FUNCTION = "ts_rank_cd"
+ALLOWED_QUERY_PARSERS = {DEFAULT_QUERY_PARSER}
+ALLOWED_RANK_FUNCTIONS = {DEFAULT_RANK_FUNCTION}
 
 
 @dataclass(slots=True)
@@ -13,8 +15,8 @@ class PostgresTSVectorLexicalAdapter(LexicalSearchAdapter):
     table_name: str = "articles"
     vector_column: str = "search_vector"
     content_column: str = "content"
-    query_parser: str = "plainto_tsquery"
-    rank_function: str = "ts_rank_cd"
+    query_parser: str = DEFAULT_QUERY_PARSER
+    rank_function: str = DEFAULT_RANK_FUNCTION
     config: str = "simple"
 
     def __post_init__(self) -> None:

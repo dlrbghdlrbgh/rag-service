@@ -4,14 +4,14 @@
 
 - PostgreSQL text search 기반 article 단위 lexical 검색 결과 확인
 - 질문-정답 데이터셋으로 retrieval 성능 계산
-- QA v1 baseline 비교 실행
+- QA v1 baseline 실행
 - term 컬럼 기반 `search_vector`와 질의 정규화 적용 상태 확인
 
-## 비교 축
+## 기본 검색 설정
 
 - 검색 단위: `articles.article_id`
-- 질의 파서: `plainto_tsquery` vs `websearch_to_tsquery`
-- 랭킹 기준: `ts_rank` vs `ts_rank_cd`
+- 질의 파서: `plainto_tsquery`
+- 랭킹 기준: `ts_rank_cd`
 - 질의 입력: 현재 정규화된 질문
 
 ## 후속 실험 이슈

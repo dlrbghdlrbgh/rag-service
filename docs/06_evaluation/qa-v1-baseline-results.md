@@ -8,15 +8,14 @@
 - 평가 단위: `article_id`
 - 평가 지표: `precision@5`, `recall@5`, `MRR`
 - 질의 정규화: `rule-based-fallback`
+- 질의 파서: `plainto_tsquery`
+- 랭킹 함수: `ts_rank_cd`
 
-## 비교 설정 및 결과
+## 검색 설정 및 결과
 
 | parser | rank | precision@5 | recall@5 | MRR |
 | --- | --- | ---: | ---: | ---: |
 | `plainto_tsquery` | `ts_rank_cd` | 0.1667 | 0.1667 | 0.1667 |
-| `plainto_tsquery` | `ts_rank` | 0.1667 | 0.1667 | 0.1667 |
-| `websearch_to_tsquery` | `ts_rank_cd` | 0.1667 | 0.1667 | 0.1667 |
-| `websearch_to_tsquery` | `ts_rank` | 0.1667 | 0.1667 | 0.1667 |
 
 ## 결과 해석
 
@@ -29,10 +28,7 @@
 
 - report JSON
   - `artifacts/reports/qa_baseline/plainto_ts_rank_cd_k5.json`
-  - `artifacts/reports/qa_baseline/plainto_ts_rank_k5.json`
-  - `artifacts/reports/qa_baseline/websearch_ts_rank_cd_k5.json`
-  - `artifacts/reports/qa_baseline/websearch_ts_rank_k5.json`
 - retrieval JSONL
-  - `artifacts/runs/qa_baseline/`
+  - `artifacts/runs/qa_baseline/plainto_ts_rank_cd_k5.jsonl`
 
 산출물은 `qa_baseline` 경로만 기준으로 관리한다.

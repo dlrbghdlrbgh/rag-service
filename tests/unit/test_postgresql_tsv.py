@@ -31,6 +31,8 @@ class PostgresSchemaTest(unittest.TestCase):
     def test_search_adapter_defaults_to_articles_table(self) -> None:
         adapter = PostgresTSVectorLexicalAdapter()
         self.assertEqual(adapter.table_name, "articles")
+        self.assertEqual(adapter.query_parser, "plainto_tsquery")
+        self.assertEqual(adapter.rank_function, "ts_rank_cd")
 
 
 if __name__ == "__main__":
