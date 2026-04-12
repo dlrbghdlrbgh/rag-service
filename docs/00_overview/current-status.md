@@ -9,8 +9,8 @@
 - [x] DB 검색 단위는 `articles` 조항 단위로 구성
 - [x] 부칙/문단 번호를 포함한 조문 식별자 규칙 적용
 - [x] 초기 QA 데이터셋 v1 작성
-- [x] Lindera 기반 질의 정규화 및 baseline 재측정
-- [x] 조항 문서도 Lindera 기준 term 컬럼으로 재색인
+- [x] 질의 정규화를 포함한 QA v1 baseline 측정
+- [x] 조항 문서 term 컬럼 기반 검색 인덱스 구성
 
 ## 2. 완료된 작업
 
@@ -48,8 +48,8 @@
 - [x] 질문과 정답 검색 단위 매핑 규칙 정리
 - [x] Lindera 기반 명사 중심 질의 정규화 구현
 - [x] `db-search`, `db-benchmark-qa`에 질의 정규화 적용
-- [x] 정규화 전/후 baseline 비교 및 결과 기록
-- [x] `articles` 형태소 term 컬럼 추가 및 DB 재색인
+- [x] QA v1 baseline 결과 기록
+- [x] `articles` term 컬럼 추가 및 DB 재색인
 
 ### 데이터 검증
 
@@ -108,6 +108,4 @@
 - [x] 실험 계획: `docs/05_experiments/experiment-plan.md`
 - [x] 평가 계획: `docs/06_evaluation/benchmark-plan.md`
 - [x] baseline 결과: `docs/06_evaluation/qa-v1-baseline-results.md`
-- [x] 질의 정규화 계획: `docs/05_experiments/query-normalization-plan.md`
-- [x] 질의 정규화 결과: `docs/06_evaluation/query-normalization-results.md`
 - [x] 시행착오: `docs/07_issues/`

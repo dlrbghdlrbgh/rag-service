@@ -34,3 +34,5 @@
   - `artifacts/reports/qa_baseline/websearch_ts_rank_k5.json`
 - retrieval JSONL
   - `artifacts/runs/qa_baseline/`
+
+산출물은 `qa_baseline` 경로만 기준으로 관리한다.

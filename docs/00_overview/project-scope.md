@@ -10,7 +10,7 @@
 
 - CLI 중심 실행 흐름
 - PostgreSQL 기본 text search(`tsvector`, `tsquery`) 기반 lexical 검색 초안
-- 조례 문서 전처리, 청킹, 검색 계획, 평가 러너의 기본 골격
+- 조례 문서 전처리, 조항 단위 검색 계획, 평가 러너의 기본 골격
 
 ## 범위 제외
 
